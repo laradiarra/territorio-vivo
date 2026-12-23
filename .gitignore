@@ -1,8 +1,33 @@
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-.env
+# Ambientes virtuais
 .venv/
+venv/
+
+# Arquivos gerados pelo Python
 __pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Testes e qualidade de código
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter
 .ipynb_checkpoints/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Dados locais
+data/raw/
+data/silver/
+data/gold/
+
+# Arquivos do sistema operacional
+.DS_Store
+Thumbs.db

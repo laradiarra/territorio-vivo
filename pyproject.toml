@@ -1,0 +1,18 @@
+[tool.importlinter]
+root_package = "territorio_vivo"
+
+[[tool.importlinter.contracts]]
+name = "Geometria independente do pipeline"
+type = "forbidden"
+
+source_modules = [
+    "territorio_vivo.geometry"
+]
+
+forbidden_modules = [
+    "territorio_vivo.extract",
+    "territorio_vivo.transform",
+    "territorio_vivo.storage",
+    "territorio_vivo.quality",
+    "territorio_vivo.pipeline"
+]
