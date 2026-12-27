@@ -5,6 +5,7 @@ import pytest
 from geopandas.testing import assert_geodataframe_equal
 from shapely.geometry import box
 
+from territorio_vivo.processing.geometry import to_multipolygon
 from territorio_vivo.processing.transform import (
     SILVER_COLUMNS, map_boolean, transform_terras_indigenas,
     upper_iqr_limit, validate_silver,
@@ -128,7 +129,6 @@ def test_silver_rejects_changed_identifier(raw_tis):
 
 def test_silver_rejects_changed_limits(raw_tis):
     result = transform_terras_indigenas(raw_tis)
-    from territorio_vivo.processing.geometry import to_multipolygon
     result.loc[0, "geometry"] = to_multipolygon(box(-70, -3, -69, -2))
     with pytest.raises(ValueError, match="Limites"):
         validate_silver(raw_tis, result)

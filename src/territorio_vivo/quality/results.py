@@ -38,24 +38,20 @@ def quality_result(
         quantidades informadas são inválidas.
     """
 
-    # Valida a severidade informada.
     if severity not in {"ERROR", "WARNING"}:
         raise ValueError("Severidade inválida.")
 
-    # Impede quantidades negativas.
     if evaluated < 0 or violations < 0:
         raise ValueError(
             "As quantidades não podem ser negativas."
         )
 
-    # Garante a consistência entre avaliações e violações.
     if violations > evaluated:
         raise ValueError(
             "Violações não podem superar "
             "a quantidade avaliada."
         )
 
-    # Calcula o percentual de conformidade.
     # Quando não há avaliações, o percentual é indefinido.
     compliance_pct = (
         (evaluated - violations) / evaluated * 100
@@ -63,20 +59,15 @@ def quality_result(
         else None
     )
 
-    # Determina o status da avaliação.
     if evaluated == 0:
         status = "NOT_EVALUATED"
-
     elif violations == 0:
         status = "PASS"
-
     elif severity == "ERROR":
         status = "FAIL"
-
     else:
         status = "WARNING"
 
-    # Retorna o resultado em uma estrutura padronizada.
     return {
         "rule_id": rule_id,
         "dimension": dimension,

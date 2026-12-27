@@ -14,6 +14,12 @@ from territorio_vivo.quality.rules import (
     check_uniqueness,
 )
 
+# Lista explícita: retirar uma regra da avaliação reprova o Quality Gate.
+REQUIRED_RULE_IDS = frozenset({
+    "TV-DQ-001", "TV-DQ-002", "TV-DQ-003", "TV-DQ-004",
+    "TV-DQ-005", "TV-DQ-006", "TV-DQ-007", "TV-DQ-008",
+})
+
 
 def validate_terras_indigenas(gdf: gpd.GeoDataFrame) -> pd.DataFrame:
     """Executa as oito regras Raw já utilizadas na PoC 001."""

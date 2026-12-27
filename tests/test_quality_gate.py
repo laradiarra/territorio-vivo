@@ -11,6 +11,10 @@ from territorio_vivo.quality.gate import (
     evaluate_quality_gate,
     enforce_quality_gate,
 )
+from territorio_vivo.quality.territorio import (
+    REQUIRED_RULE_IDS,
+    validate_terras_indigenas,
+)
 
 
 def make_report(severity, status):
@@ -105,3 +109,43 @@ def test_enforce_quality_gate_rejected():
 
     with pytest.raises(QualityGateError):
         enforce_quality_gate(report)
+
+
+def test_quality_gate_required_rules():
+    """Reprova quando falta uma regra exigida pelo perfil."""
+
+    report = make_report("ERROR", "PASS")
+
+    assert evaluate_quality_gate(report, {"R001"}) is True
+    assert evaluate_quality_gate(report, {"R001", "R002"}) is False
+
+    with pytest.raises(QualityGateError):
+        enforce_quality_gate(report, {"R001", "R002"})
+
+
+def test_required_rules_do_not_override_failures():
+    """Mantém a reprovação de um relatório completo com falha."""
+
+    report = make_report("ERROR", "FAIL")
+
+    assert evaluate_quality_gate(report, {"R001"}) is False
+
+
+def test_funai_profile_produces_required_rules(raw_tis):
+    """Mantém o perfil da Funai alinhado às regras exigidas."""
+
+    report = validate_terras_indigenas(raw_tis)
+
+    assert set(report["rule_id"]) == REQUIRED_RULE_IDS
+    assert len(REQUIRED_RULE_IDS) == 8
+
+
+@pytest.mark.parametrize("rule_id", sorted(REQUIRED_RULE_IDS))
+def test_funai_gate_rejects_each_missing_rule(raw_tis, rule_id):
+    """Reprova o perfil da Funai sem qualquer uma das oito regras."""
+
+    report = validate_terras_indigenas(raw_tis)
+    incomplete = report[report["rule_id"] != rule_id]
+
+    assert evaluate_quality_gate(report, REQUIRED_RULE_IDS) is True
+    assert evaluate_quality_gate(incomplete, REQUIRED_RULE_IDS) is False

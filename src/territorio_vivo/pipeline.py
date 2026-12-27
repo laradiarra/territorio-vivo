@@ -9,18 +9,43 @@ import argparse
 import logging
 from pathlib import Path
 
-from territorio_vivo.config import TI_RAW_PATH, TI_SILVER_PATH
-from territorio_vivo.ingestion.extract import read_vector_file
+from territorio_vivo.config import TI_RAW_ENCODING, TI_RAW_PATH, TI_SILVER_PATH
+from territorio_vivo.ingestion.extract import read_shapefile
 from territorio_vivo.processing.transform import (
     transform_terras_indigenas, validate_silver,
 )
 from territorio_vivo.quality.gate import enforce_quality_gate
 from territorio_vivo.quality.report import summarize_quality
-from territorio_vivo.quality.territorio import validate_terras_indigenas
+from territorio_vivo.quality.territorio import (
+    REQUIRED_RULE_IDS, validate_terras_indigenas,
+)
 from territorio_vivo.storage.geoparquet import write_geoparquet
 
 
 logger = logging.getLogger(__name__)
+
+
+def _overwrites_source(destination: Path, raw_path: Path) -> bool:
+    """Indica se o destino atinge algum componente do Shapefile de entrada.
+
+    Os componentes (.shp, .dbf, .shx, .prj etc.) compartilham pasta e
+    nome-base. Nomes ainda inexistentes também são reservados: criar um
+    .cpg, por exemplo, mudaria a interpretação da fonte.
+    """
+    prefix = f"{raw_path.stem}.".casefold()
+    resolved = destination.resolve()
+    if (
+        resolved.parent == raw_path.parent.resolve()
+        and resolved.name.casefold().startswith(prefix)
+    ):
+        return True
+
+    # samefile também reconhece links simbólicos e hard links.
+    return destination.exists() and any(
+        destination.samefile(component)
+        for component in raw_path.parent.glob("*")
+        if component.name.casefold().startswith(prefix) and component.exists()
+    )
 
 
 def run_pipeline(
@@ -44,9 +69,12 @@ def run_pipeline(
     )
     if len({raw_path.resolve(), silver_path.resolve(), report_path.resolve()}) != 3:
         raise ValueError("Entrada Raw e destinos Silver/relatório devem ser distintos.")
+    for destination in (silver_path, report_path):
+        if _overwrites_source(destination, raw_path):
+            raise ValueError(f"O destino sobrescreveria a fonte Raw: {destination}")
 
     logger.info("1/5 Extraindo: %s", raw_path)
-    raw = read_vector_file(raw_path, encoding="Windows-1252")
+    raw = read_shapefile(raw_path, encoding=TI_RAW_ENCODING)
     logger.info("Registros extraídos: %d", len(raw))
 
     logger.info("2/5 Avaliando qualidade Raw")
@@ -56,7 +84,7 @@ def run_pipeline(
     summary = summarize_quality(report)
     logger.info("Qualidade: %s", summary)
     logger.info("Relatório: %s", report_path)
-    enforce_quality_gate(report)
+    enforce_quality_gate(report, required_rules=REQUIRED_RULE_IDS)
     logger.info("Quality Gate: APROVADO")
 
     logger.info("3/5 Transformando camada Silver")

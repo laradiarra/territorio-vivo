@@ -15,7 +15,7 @@ from territorio_vivo.processing.geometry import (
 )
 
 def test_calculate_polygon_area():
-    """Verifica se um polígono possui área positiva."""
+    """Confere a área em hectares com uma referência conhecida."""
 
     polygon = Polygon([
         (0, 0),
@@ -28,7 +28,25 @@ def test_calculate_polygon_area():
 
     area = calculate_area_ha(polygon, geod)
 
-    assert area > 0
+    # No equador, 1° mede cerca de 111,320 km (longitude)
+    # por 110,574 km (latitude); 1 km² equivale a 100 ha.
+    assert area == pytest.approx(111.320 * 110.574 * 100, rel=1e-3)
+
+
+def test_calculate_area_subtracts_holes():
+    """Desconta os buracos mesmo com anéis no mesmo sentido."""
+
+    shell = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    hole = [(0.25, 0.25), (0.75, 0.25), (0.75, 0.75), (0.25, 0.75)]
+    geod = Geod(ellps="GRS80")
+
+    area = calculate_area_ha(Polygon(shell, [hole]), geod)
+
+    expected = (
+        calculate_area_ha(Polygon(shell), geod)
+        - calculate_area_ha(Polygon(hole), geod)
+    )
+    assert area == pytest.approx(expected)
 
 
 def test_calculate_missing_geometry():

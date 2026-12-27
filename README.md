@@ -16,7 +16,7 @@ A PoC automatiza a extração, avaliação da qualidade, transformação e persi
 |---|---:|
 | Registros de entrada e saída | 668 |
 | Colunas Silver | 32, incluindo geometria |
-| Testes automatizados aprovados localmente | 109 |
+| Testes automatizados (execução local no Windows) | 147: 146 aprovados e 1 pulado |
 | Regras de qualidade Raw | 8 |
 | Regras aprovadas, avisos e falhas | 6 PASS · 2 WARNING · 0 FAIL |
 | Superfícies informadas iguais a zero | 7 |
@@ -87,7 +87,7 @@ python -m pytest -v -W error
 lint-imports
 ```
 
-Os testes de integração constroem dados sintéticos temporários, sem depender de acesso à base oficial. A CI está configurada para executar as verificações em Linux e Windows a cada push ou pull request direcionado à main.
+Os testes de integração constroem dados sintéticos temporários, sem depender de acesso à base oficial. Um teste adicional processa a base da Funai quando ela está disponível localmente; caso contrário, é pulado. A CI está configurada para executar as verificações em Linux e Windows a cada push ou pull request direcionado à main.
 
 ## Visão de evolução
 
@@ -126,8 +126,5 @@ territorio-vivo/
 - [Visão do produto — documento original](docs/visao-do-produto.md)
 - [Fontes de dados](docs/fontes-de-dados.md)
 - [Arquitetura da PoC 001](docs/arquitetura.md)
+- [Segurança e riscos residuais](docs/seguranca.md)
 - [ADR 001: GeoParquet para a camada Silver](docs/decisoes/001-armazenamento-silver.md)
-
-## Autora
-
-Lara Diarra

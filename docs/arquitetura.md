@@ -33,16 +33,16 @@ destino de armazenamento.
 | Módulo | Responsabilidade | Entrada → saída |
 |---|---|---|
 | config.py | Centraliza caminhos e configurações locais | constantes |
-| ingestion/extract.py | Leitura vetorial com codificação configurável | caminho → GeoDataFrame |
+| ingestion/extract.py | Leitura vetorial com codificação configurável e verificação do formato Shapefile | caminho → GeoDataFrame |
 | quality/results.py | Padronização de resultados de regras | metadados e contagens → dicionário |
 | quality/rules.py | Regras genéricas de qualidade | dados e parâmetros → resultado |
 | quality/territorio.py | Perfil das oito regras da Funai | GeoDataFrame → relatório |
 | quality/report.py | Consolidação e resumo dos resultados | resultados → DataFrame / resumo |
-| quality/gate.py | Aplica política de aprovação | relatório → aprovação ou exceção |
+| quality/gate.py | Aplica política de aprovação | relatório e regras exigidas → aprovação ou exceção |
 | processing/geometry.py | Operações geodésicas e geométricas reutilizáveis | geometria → área ou MultiPolygon |
 | processing/transform.py | Schema, tipos, áreas, flags, validação Silver | Raw → Silver GeoDataFrame |
 | storage/geoparquet.py | Leitura, gravação e round-trip | GeoDataFrame ↔ arquivo |
-| pipeline.py | Orquestra a execução, logs e aplicação do gate | caminhos → resumo |
+| pipeline.py | Orquestra a execução, protege a fonte contra sobrescrita, registra logs e aplica o gate | caminhos → resumo |
 
 ## Contrato da camada Raw
 
@@ -65,7 +65,7 @@ quantidade fixa esperada para futuras versões.
 | TV-DQ-008 | Consistência | Polygon ou MultiPolygon | ERROR | PASS |
 
 Regras ERROR exigem PASS. Regras WARNING podem ter PASS, WARNING ou
-NOT_EVALUATED. Relatório vazio, identificadores duplicados ou combinações
+NOT_EVALUATED. Relatório vazio, ausência de regra exigida pelo perfil, identificadores duplicados ou combinações
 de status não previstas também impedem a aprovação.
 
 Severidade WARNING é uma decisão arquitetural desta PoC, não uma afirmação
@@ -98,7 +98,7 @@ erros nem devem substituir os valores originais.
 
 ## Qualidade de software
 
-A suíte de 109 testes aprovada localmente cobre funções geométricas, leitura,
+A suíte de 147 testes (146 aprovados e 1 pulado na execução local) cobre funções geométricas, leitura,
 regras, consolidação de relatório, gate, transformação, armazenamento e
 integração. Inclui cenários de falha: dados críticos inválidos interrompem
 a operação e a publicação anterior é preservada.

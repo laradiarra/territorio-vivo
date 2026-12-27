@@ -4,8 +4,6 @@ Padroniza o schema e os tipos, calcula áreas geodésicas e sinaliza
 divergências. Não lê arquivos, não grava dados e não decide o Quality Gate.
 """
 
-import math
-
 import geopandas as gpd
 import pandas as pd
 from pyproj import CRS
@@ -36,7 +34,7 @@ COLUMN_MAPPING = {
 }
 
 TEXT_COLUMNS = [
-    "nome_ti", "etnias", "municipios", "ufs", "fase_administrativa",
+    "codigo_ti", "nome_ti", "etnias", "municipios", "ufs", "fase_administrativa",
     "modalidade", "situacao_reestudo", "coordenacao_regional",
     "nome_unidade_administrativa", "sigla_unidade_administrativa",
 ]
@@ -104,8 +102,7 @@ def transform_terras_indigenas(
         silver[column] = silver[column].astype("string").str.strip().replace("", pd.NA)
     silver["situacao_reestudo"] = silver["situacao_reestudo"].str.lower()
 
-    # 2. Tipos: identificadores textuais, booleanos e datas.
-    silver["codigo_ti"] = silver["codigo_ti"].astype("string").str.strip().replace("", pd.NA)
+    # 2. Tipos: código administrativo, booleanos e datas.
     silver["codigo_unidade_administrativa"] = (
         silver["codigo_unidade_administrativa"].astype("Int64").astype("string")
     )
@@ -187,7 +184,6 @@ def validate_silver(raw: gpd.GeoDataFrame, silver: gpd.GeoDataFrame) -> None:
         raise ValueError("Geometrias Silver inválidas.")
     if not silver.geometry.geom_equals(raw.geometry).all():
         raise ValueError("Limites territoriais alterados.")
-    if not silver["area_calculada_ha"].map(
-        lambda value: math.isfinite(value) and value > 0
-    ).all():
+    area = silver["area_calculada_ha"]
+    if not (area.gt(0) & area.lt(float("inf"))).all():
         raise ValueError("Áreas calculadas não finitas ou não positivas.")

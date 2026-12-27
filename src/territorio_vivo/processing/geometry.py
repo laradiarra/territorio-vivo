@@ -35,31 +35,20 @@ def calculate_area_ha(
         TypeError: Tipo geométrico não suportado.
     """
 
-    # Trata geometrias ausentes ou vazias.
     if geometry is None or geometry.is_empty:
         return float("nan")
 
-    # Impede cálculos sobre geometrias inválidas.
     if not geometry.is_valid:
         raise ValueError("Geometria inválida.")
 
     if isinstance(geometry, Polygon):
-
-        # Padroniza a orientação dos anéis do polígono.
+        # O sinal da área depende do sentido dos anéis. Com os
+        # buracos no sentido oposto ao contorno, eles são subtraídos.
         geometry = orient(geometry, sign=1.0)
-
-        # Calcula a área geodésica em metros quadrados.
-        area_m2, _ = geod.geometry_area_perimeter(
-            geometry
-        )
-
-        # Converte metros quadrados para hectares.
+        area_m2, _ = geod.geometry_area_perimeter(geometry)
         return abs(area_m2) / 10_000
 
-    elif isinstance(geometry, MultiPolygon):
-
-        # Calcula individualmente a área de cada
-        # polígono e soma os resultados.
+    if isinstance(geometry, MultiPolygon):
         return sum(
             calculate_area_ha(polygon, geod)
             for polygon in geometry.geoms

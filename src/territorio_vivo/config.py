@@ -18,7 +18,6 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BASE_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 SILVER_DIR = DATA_DIR / "silver"
-GOLD_DIR = DATA_DIR / "gold"
 
 # Fonte: Terras Indígenas - FUNAI
 FUNAI_DIR = RAW_DIR / "funai"
@@ -28,6 +27,7 @@ TI_RAW_PATH = (
     / "tis_poligonais"
     / "tis_poligonais.shp"
 )
+TI_RAW_ENCODING = "Windows-1252"
 
 TI_SILVER_PATH = (
     SILVER_DIR
