@@ -1,3 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "territorio-vivo"
+version = "0.1.0"
+description = "Pipeline de dados geoespaciais do Território Vivo"
+readme = "README.md"
+requires-python = ">=3.12"
+
+dependencies = [
+    "geopandas>=1.0,<2",
+    "pandas>=2.2,<4",
+    "pyogrio>=0.10,<1",
+    "pyproj>=3.6,<4",
+    "shapely>=2,<3",
+    "pyarrow>=16",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<10",
+    "import-linter>=2,<3",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [tool.importlinter]
 root_package = "territorio_vivo"
 
@@ -6,12 +38,12 @@ name = "Geometria independente do pipeline"
 type = "forbidden"
 
 source_modules = [
-    "territorio_vivo.geometry"
+    "territorio_vivo.processing.geometry"
 ]
 
 forbidden_modules = [
-    "territorio_vivo.extract",
-    "territorio_vivo.transform",
+    "territorio_vivo.ingestion",
+    "territorio_vivo.processing.transform",
     "territorio_vivo.storage",
     "territorio_vivo.quality",
     "territorio_vivo.pipeline"

@@ -1,98 +1,132 @@
 # Território Vivo
 
-Plataforma de dados geoespaciais para monitorar transformações territoriais e pressões socioambientais a partir de fontes públicas.
+Plataforma de dados geoespaciais em desenvolvimento para monitorar transformações territoriais e pressões socioambientais a partir de fontes públicas.
 
-> **Sobre este projeto**
-> Projeto autoral e independente, desenvolvido para fins de estudo e portfólio. Usa exclusivamente dados públicos, citados em [`docs/fontes-de-dados.md`](docs/fontes-de-dados.md). Não contém dados, código ou configurações de nenhuma instituição.
+> Projeto autoral e independente, desenvolvido para fins de estudo e portfólio. Utiliza fontes públicas, com atribuição e limitações documentadas. Não utiliza dados internos de instituições.
 
-🚧 **Status:** em construção. Versão atual: planejamento da v0.1.
+## Estado atual — PoC 001
 
-## O problema
+O primeiro incremento técnico implementa um pipeline ETL de terras indígenas brasileiras a partir de uma base vetorial pública da Fundação Nacional dos Povos Indígenas (Funai).
 
-Informações sobre território e meio ambiente estão espalhadas entre instituições, plataformas e formatos diferentes. Para entender o que está acontecendo num lugar (quanto de vegetação nativa foi convertida, onde há focos de calor, que atividades avançam sobre áreas protegidas), é preciso baixar várias bases, tratar cada uma e cruzá-las manualmente.
+A PoC automatiza a extração, avaliação da qualidade, transformação e persistência em GeoParquet, produzindo uma camada Silver padronizada, auditável e apta a subsidiar futuros cruzamentos territoriais. Não é ainda uma plataforma de monitoramento em produção.
 
-O Território Vivo automatiza esse trabalho: coleta as fontes, valida, armazena em um banco geográfico e calcula indicadores que podem ser acompanhados ao longo do tempo.
+### Resultados de referência
 
-## Primeiro recorte: Cerrado no Distrito Federal e entorno
+| Medida | Resultado |
+|---|---:|
+| Registros de entrada e saída | 668 |
+| Colunas Silver | 32, incluindo geometria |
+| Testes automatizados aprovados localmente | 109 |
+| Regras de qualidade Raw | 8 |
+| Regras aprovadas, avisos e falhas | 6 PASS · 2 WARNING · 0 FAIL |
+| Superfícies informadas iguais a zero | 7 |
+| Datas de atualização ausentes | 142 |
+| Divergências relativas absolutas acima de 20% | 18 |
+| Outliers pelo limite superior IQR | 97 |
 
-O Cerrado sofre uma pressão difusa e contínua, com menos visibilidade do que a Amazônia. O primeiro território monitorado é o Distrito Federal e seu entorno (RIDE-DF). A arquitetura é pensada para receber outros recortes depois, cada um definido em `config/recortes/`.
+Esses números correspondem à base analisada em dezembro de 2026, não necessariamente à versão atualmente publicada pela Funai. Divergências de área constituem sinais para investigação, não correções oficiais.
 
-## Perguntas que a plataforma pretende responder
+## Arquitetura da PoC
 
-- Quanto de vegetação nativa foi convertida em cada município, ano a ano?
-- Como evoluíram os focos de calor dentro e no entorno das unidades de conservação?
-- Quais áreas concentram mais de um tipo de pressão ao mesmo tempo?
-- Como a proximidade de rodovias se relaciona com a transformação do território?
-
-## Arquitetura
-
-```
-Fontes públicas (INPE, MapBiomas, IBGE, ANM, OpenStreetMap…)
-        │
-        ▼
-INGESTÃO           Python · APIs · arquivos geoespaciais
-        │
-        ▼
-QUALIDADE          validação · deduplicação · consistência espacial
-        │
-        ▼
-ARMAZENAMENTO      PostgreSQL · PostGIS · GeoParquet
-        │
-        ▼
-PROCESSAMENTO      interseções · buffers · cálculo de área
-        │
-        ▼
-INDICADORES        transformação · focos de calor · índice de pressão
-        │
-        ▼
-VISUALIZAÇÃO       mapas · painel · relatórios
+```mermaid
+flowchart TD
+    A[Raw: Shapefile Funai] --> B[Extração]
+    B --> C[8 regras de qualidade]
+    C --> D[Relatório CSV]
+    C --> E{Quality Gate}
+    E -->|Reprovado| F[Interrompe execução]
+    E -->|Aprovado| G[Transformação Silver]
+    G --> H[Validação pós-transformação]
+    H --> I[Escrita temporária e round-trip]
+    I --> J[Silver: GeoParquet]
 ```
 
-## Versões
+A orquestração é realizada em `pipeline.py`. Consulte a [arquitetura detalhada](docs/arquitetura.md) e as [decisões técnicas](docs/decisoes/001-armazenamento-silver.md).
 
-| Versão | Entrega | Status |
+## Como executar
+
+Requisitos: Python 3.12 ou superior (a CI foi configurada para Python 3.12).
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+```
+
+Em Linux/macOS, a ativação correspondente é `source .venv/bin/activate`.
+
+### Dados de entrada
+
+Baixe a camada poligonal de terras indígenas na [página de dados geoespaciais da Funai](https://www.gov.br/funai/pt-br/atuacao/terras-indigenas/geoprocessamento-e-mapas/geprocessamento).
+
+Extraia todos os componentes do Shapefile no diretório:
+
+```text
+data/raw/funai/tis_poligonais/
+```
+
+O arquivo de entrada esperado chama-se `tis_poligonais.shp`. Os arquivos originais e as saídas são mantidos localmente, não fazem parte dos arquivos necessários à CI.
+
+### Executar o pipeline
+
+```powershell
+python -m territorio_vivo.pipeline
+```
+
+Saídas:
+
+- `data/silver/territorio/terras_indigenas.parquet`: camada geoespacial Silver.
+- `data/silver/territorio/relatorio_qualidade.csv`: resultado das oito regras Raw.
+
+A camada Silver existente só é substituída após escrita e verificação do round-trip. O relatório de qualidade pode corresponder a uma execução reprovada mais recente do que o GeoParquet publicado.
+
+### Verificar software e arquitetura
+
+```powershell
+python -m pytest -v -W error
+lint-imports
+```
+
+Os testes de integração constroem dados sintéticos temporários, sem depender de acesso à base oficial. A CI está configurada para executar as verificações em Linux e Windows a cada push ou pull request direcionado à main.
+
+## Visão de evolução
+
+A PoC de terras indígenas prova a capacidade de preparar uma primeira fonte de informação territorial. A visão original do produto, que inclui o Cerrado/DF e entorno, permanece como referência de estudo. A ordem das fontes e recortes será refinada com os próximos incrementos.
+
+O projeto pretende incorporar, progressivamente, informações sobre territórios indígenas, quilombolas e unidades de conservação, hidrografia, uso e cobertura da terra, biodiversidade e outros dados de contexto territorial. Posteriormente, cruzamentos espaciais, indicadores multitemporais e interfaces de consulta poderão apoiar atividades de monitoramento.
+
+| Incremento | Entrega | Situação |
 |---|---|---|
-| v0.1 | Uma fonte pública ponta a ponta: extração, validação e carga no PostGIS | Planejada |
-| v0.2 | Segunda fonte, modelagem integrada e atualização incremental | Planejada |
-| v0.3 | Cruzamentos espaciais, primeiros indicadores e mapas temáticos | Planejada |
-| v0.4 | Análise multitemporal com produtos derivados de satélite | Planejada |
-| v0.5 | Automação, testes, logging, monitoramento e recuperação de falhas | Planejada |
-| v1.0 | Interface de consulta, visualizações e relatórios periódicos | Planejada |
+| PoC 001 | Fonte Funai, qualidade, Silver GeoParquet | Validada localmente |
+| Próximo | Segunda fonte pública e integração espacial | Planejado |
+| Futuro | Indicadores, atualização incremental e monitoramento | Planejado |
+| Futuro | PostGIS, interface de consulta e relatórios | Planejado |
 
-## Estrutura do repositório
+## Estrutura
 
-```
+```text
 territorio-vivo/
-├── config/recortes/        # definição de cada território monitorado
-├── data/                   # dados locais (fora do git)
-├── docs/                   # visão, arquitetura, fontes e decisões
-├── sql/                    # schemas, tabelas e views do PostGIS
+├── .github/workflows/   # Integração contínua
+├── config/              # Configurações de recortes (futuro)
+├── data/                # Dados locais
+├── docs/                # Visão, fontes, arquitetura e decisões
+├── notebooks/           # Exploração inicial
 ├── src/territorio_vivo/
-│   ├── ingestion/          # um módulo por fonte
-│   ├── quality/            # validações
-│   ├── storage/            # leitura e gravação no PostGIS
-│   ├── processing/         # operações espaciais
-│   ├── indicators/         # métricas e índices
-│   └── utils/
-├── notebooks/              # exploração das fontes
-├── dashboards/
+│   ├── config.py
+│   ├── ingestion/
+│   ├── quality/
+│   ├── processing/
+│   ├── storage/
+│   └── pipeline.py
 └── tests/
 ```
 
-## Tecnologias
-
-Python · GeoPandas · PostgreSQL · PostGIS · GeoParquet · SQL · QGIS
-
-Outras ferramentas serão escolhidas conforme as versões avançam e registradas em `docs/decisoes/`.
-
-## Projetos relacionados
-
-- [geodata-toolkit](https://github.com/SEU-USUARIO/geodata-toolkit): biblioteca de conversão e validação de coordenadas usada por este projeto.
-
 ## Documentação
 
-- [Visão do produto](docs/visao-do-produto.md)
+- [Visão do produto — documento original](docs/visao-do-produto.md)
 - [Fontes de dados](docs/fontes-de-dados.md)
+- [Arquitetura da PoC 001](docs/arquitetura.md)
+- [ADR 001: GeoParquet para a camada Silver](docs/decisoes/001-armazenamento-silver.md)
 
 ## Autora
 

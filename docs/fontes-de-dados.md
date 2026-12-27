@@ -22,3 +22,31 @@ Cada fonte só entra no projeto depois de verificados: forma de acesso, formato,
 - Frequência de atualização e data da última versão usada
 - Licença e exigência de atribuição
 - Limitações conhecidas (cobertura, escala, atraso de publicação)
+
+
+## Fonte implementada — PoC 001: terras indígenas poligonais
+
+| Campo | Registro |
+|---|---|
+| Instituição | Fundação Nacional dos Povos Indígenas (Funai), Coordenação-Geral de Geoprocessamento (CGGEO) |
+| Acesso | [Download de dados geoespaciais](https://www.gov.br/funai/pt-br/atuacao/terras-indigenas/geoprocessamento-e-mapas/geprocessamento) |
+| Formato utilizado | Shapefile poligonal (`tis_poligonais.zip`) |
+| CRS observado | SIRGAS 2000 — EPSG:4674 |
+| Codificação utilizada | Windows-1252 |
+| Referência da análise | Dezembro de 2026; data exata da versão publicada não registrada |
+| Frequência declarada no portal | Mensal |
+| Atribuição | Funai. O portal permite reprodução mediante citação da fonte, ressalvadas exceções específicas e conteúdo de terceiros. |
+| SHA-256 do ZIP analisado | `74ed29bc5b342c582a4c02260aaea18381796e3a8378eff693b178c8e343facb` |
+| Status | PoC implementada e validada localmente |
+
+O arquivo analisado contém 668 feições; a quantidade poderá variar em versões
+posteriores. Foram observadas superfícies iguais a zero e datas de atualização
+ausentes. A unidade do campo `superficie` é tratada como hectare na PoC,
+mas a confirmação específica no dicionário de dados da camada segue pendente.
+A data de atualização de cada feição não equivale à data de publicação do arquivo.
+
+Referências oficiais consultadas em 27/12/2026:
+- [Dados geoespaciais e mapas da Funai](https://www.gov.br/funai/pt-br/atuacao/terras-indigenas/geoprocessamento-e-mapas/)
+- [Download e termos de uso dos dados](https://www.gov.br/funai/pt-br/atuacao/terras-indigenas/geoprocessamento-e-mapas/geprocessamento)
+- [GeoServer da Funai](https://www.gov.br/funai/pt-br/atuacao/terras-indigenas/geoprocessamento-e-mapas/geoserver-funai)
+

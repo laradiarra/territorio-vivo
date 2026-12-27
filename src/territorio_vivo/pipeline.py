@@ -1,0 +1,109 @@
+"""Orquestra a PoC 001 de terras indígenas.
+
+É o ponto de integração: coordena módulos independentes, aplica o
+Quality Gate, valida a Silver e publica o GeoParquet. Não implementa
+as operações de geoprocessamento nem as regras de qualidade.
+"""
+
+import argparse
+import logging
+from pathlib import Path
+
+from territorio_vivo.config import TI_RAW_PATH, TI_SILVER_PATH
+from territorio_vivo.ingestion.extract import read_vector_file
+from territorio_vivo.processing.transform import (
+    transform_terras_indigenas, validate_silver,
+)
+from territorio_vivo.quality.gate import enforce_quality_gate
+from territorio_vivo.quality.report import summarize_quality
+from territorio_vivo.quality.territorio import validate_terras_indigenas
+from territorio_vivo.storage.geoparquet import write_geoparquet
+
+
+logger = logging.getLogger(__name__)
+
+
+def run_pipeline(
+    raw_path: str | Path = TI_RAW_PATH,
+    silver_path: str | Path = TI_SILVER_PATH,
+    *,
+    report_path: str | Path | None = None,
+    compression: str = "zstd",
+) -> dict:
+    """Executa Raw → Quality Gate → Silver → GeoParquet.
+
+    Retorna o resumo da execução e os destinos gerados.
+    Se o gate reprovar, o relatório Raw permanece disponível, mas
+    nenhum GeoParquet Silver novo é publicado.
+    """
+    raw_path = Path(raw_path)
+    silver_path = Path(silver_path)
+    report_path = (
+        Path(report_path) if report_path is not None
+        else silver_path.with_name("relatorio_qualidade.csv")
+    )
+    if len({raw_path.resolve(), silver_path.resolve(), report_path.resolve()}) != 3:
+        raise ValueError("Entrada Raw e destinos Silver/relatório devem ser distintos.")
+
+    logger.info("1/5 Extraindo: %s", raw_path)
+    raw = read_vector_file(raw_path, encoding="Windows-1252")
+    logger.info("Registros extraídos: %d", len(raw))
+
+    logger.info("2/5 Avaliando qualidade Raw")
+    report = validate_terras_indigenas(raw)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report.to_csv(report_path, index=False, encoding="utf-8-sig")
+    summary = summarize_quality(report)
+    logger.info("Qualidade: %s", summary)
+    logger.info("Relatório: %s", report_path)
+    enforce_quality_gate(report)
+    logger.info("Quality Gate: APROVADO")
+
+    logger.info("3/5 Transformando camada Silver")
+    silver = transform_terras_indigenas(raw)
+
+    logger.info("4/5 Validando invariantes Silver")
+    validate_silver(raw, silver)
+
+    logger.info("5/5 Persistindo e verificando GeoParquet")
+    path = write_geoparquet(silver, silver_path, compression=compression)
+    logger.info("Pipeline concluído: %s", path)
+    return {
+        "registros": len(silver),
+        "colunas": len(silver.columns),
+        "qualidade": summary,
+        "silver_path": path,
+        "report_path": report_path,
+    }
+
+
+def main() -> int:
+    """Interface de linha de comando; retorna código 1 em caso de falha."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--raw", type=Path, default=TI_RAW_PATH)
+    parser.add_argument("--silver", type=Path, default=TI_SILVER_PATH)
+    parser.add_argument("--report", type=Path, default=None)
+    parser.add_argument("--compression", default="zstd")
+    args = parser.parse_args()
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)s | %(message)s",
+    )
+    try:
+        result = run_pipeline(
+            args.raw, args.silver, report_path=args.report,
+            compression=args.compression,
+        )
+    except Exception:
+        logger.exception("Pipeline interrompido.")
+        return 1
+
+    print("\nRESUMO DA EXECUÇÃO")
+    for name, value in result.items():
+        print(f"{name}: {value}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
