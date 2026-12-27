@@ -9,7 +9,6 @@ description = "Pipeline de dados geoespaciais do Território Vivo"
 readme = "README.md"
 requires-python = ">=3.12"
 
-# Dependências necessárias à execução do pipeline.
 dependencies = [
     "geopandas>=1.0,<2",
     "pandas>=2.2,<4",
@@ -21,16 +20,19 @@ dependencies = [
 
 [project.optional-dependencies]
 
-# Ferramentas de desenvolvimento e qualidade de software.
 dev = [
     "pytest>=8,<10",
     "import-linter>=2,<3",
 ]
 
-# Ferramentas de exploração e visualização de dados.
 notebook = [
     "ipykernel>=6",
     "matplotlib>=3.8",
+]
+
+security = [
+    "bandit>=1.7,<2",
+    "pip-audit>=2,<3",
 ]
 
 [tool.setuptools.packages.find]
@@ -56,10 +58,4 @@ forbidden_modules = [
     "territorio_vivo.storage",
     "territorio_vivo.quality",
     "territorio_vivo.pipeline"
-]
-
-# Ferramentas de auditoria de segurança.
-security = [
-    "bandit>=1.7,<2",
-    "pip-audit>=2,<3",
 ]
