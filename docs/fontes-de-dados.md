@@ -46,6 +46,19 @@ Cerca de 75% dos trechos não têm nome na fonte. As demais limitações estão 
 Referência oficial consultada em 27/12/2026:
 - [Base Hidrográfica Ottocodificada Multiescalas 6 (BHO 6)](https://metadados.snirh.gov.br/geonetwork/srv/api/records/32e309da-a8c1-443f-90ac-0cd79ce6a33d)
 
+## Fonte implementada — PoC 003: superfície de água
+
+| Campo | Registro |
+|---|---|
+| Instituição | Projeto MapBiomas |
+| Acesso | [Plataforma MapBiomas Brasil](https://plataforma.brasil.mapbiomas.org/) |
+| Formato utilizado | Planilha `.xlsm` por Territórios Indígenas, aba `WATER_SURFACE` |
+| Versão | Coleção 5; anos de 1985 a 2025; a planilha se identifica como "Versão 1, outubro 2026" |
+| Unidade | Hectares de superfície de água por ano |
+| Atribuição | A planilha declara os dados públicos e gratuitos mediante citação da fonte |
+| SHA-256 | Registrado em cada relatório de execução |
+| Status | PoC implementada e validada localmente |
+
 ## Fonte implementada — PoC 001: terras indígenas poligonais
 
 | Campo | Registro |

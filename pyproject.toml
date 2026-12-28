@@ -16,6 +16,8 @@ dependencies = [
     "pyproj>=3.6,<4",
     "shapely>=2,<3",
     "pyarrow>=16",
+    "numpy>=1.26,<3",
+    "openpyxl>=3.1,<4",
 ]
 
 [project.optional-dependencies]
@@ -27,6 +29,8 @@ dev = [
 
 dashboard = [
     "streamlit>=1.51,<2",
+    "altair>=5,<7",
+    "pydeck>=0.9,<1",
 ]
 
 notebook = [
@@ -62,4 +66,29 @@ forbidden_modules = [
     "territorio_vivo.storage",
     "territorio_vivo.quality",
     "territorio_vivo.pipeline"
+]
+
+[[tool.importlinter.contracts]]
+name = "Pipelines independentes entre si"
+type = "independence"
+modules = [
+    "territorio_vivo.pipeline",
+    "territorio_vivo.hidrografia",
+    "territorio_vivo.mapbiomas_agua",
+]
+
+[[tool.importlinter.contracts]]
+name = "Componentes compartilhados não conhecem os pipelines"
+type = "forbidden"
+source_modules = [
+    "territorio_vivo.config",
+    "territorio_vivo.ingestion",
+    "territorio_vivo.processing",
+    "territorio_vivo.quality",
+    "territorio_vivo.storage",
+]
+forbidden_modules = [
+    "territorio_vivo.pipeline",
+    "territorio_vivo.hidrografia",
+    "territorio_vivo.mapbiomas_agua",
 ]

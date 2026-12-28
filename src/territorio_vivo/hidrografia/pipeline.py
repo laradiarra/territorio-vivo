@@ -4,15 +4,19 @@ from __future__ import annotations
 
 from contextlib import ExitStack
 from datetime import datetime, timezone
-import hashlib
-import json
 import logging
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
 
-from territorio_vivo.config import BASE_DIR, TI_SILVER_PATH
+from territorio_vivo.config import (
+    BHO6_RAW_PATH as RAW_PATH,
+    HIDROGRAFIA_GOLD_DIR as GOLD_DIR,
+    HIDROGRAFIA_SILVER_PATH as SILVER_PATH,
+    TI_SILVER_PATH,
+)
+from territorio_vivo.storage.lineage import assert_unchanged, fingerprint, write_json
 
 from .gold import OUTPUT_FILES as GOLD_FILES, build_gold
 from .io import check_paths
@@ -20,45 +24,8 @@ from .silver import DEFAULT_LAYER as LAYER, build_silver
 
 logger = logging.getLogger(__name__)
 
-RAW_PATH = BASE_DIR / "data/raw/ana/bho6/geoft_bho_trecho_drenagem.gpkg"
-SILVER_PATH = BASE_DIR / "data/silver/hidrografia/trechos_drenagem.parquet"
-GOLD_DIR = BASE_DIR / "data/gold/hidrografia"
 SILVER_REPORT = "relatorio_qualidade_hidrografia.json"
 GOLD_REPORT = "relatorio_execucao_hidrografia.json"
-
-
-def _state(path: Path) -> dict:
-    stat = path.stat()
-    return {
-        "size_bytes": stat.st_size,
-        "mtime_ns": stat.st_mtime_ns,
-        "device": stat.st_dev,
-        "inode": stat.st_ino,
-    }
-
-
-def _fingerprint(path: Path, use_hash: bool) -> dict:
-    state = _state(path)
-    result = {"path": str(path.resolve()), **state}
-    if use_hash:
-        with path.open("rb") as stream:
-            result["sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
-        if _state(path) != state:
-            raise ValueError(f"Arquivo alterado durante a leitura: {path}")
-    return result
-
-
-def _assert_unchanged(path: Path, snapshot: dict) -> None:
-    current = _state(path)
-    if current != {key: snapshot[key] for key in current}:
-        raise ValueError(f"Fonte alterada durante o processamento: {path}")
-
-
-def _write_json(path: Path, data: dict) -> None:
-    path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
-        encoding="utf-8",
-    )
 
 
 def run_pipeline(
@@ -100,7 +67,7 @@ def run_pipeline(
     started = perf_counter()
     started_at = datetime.now(timezone.utc).isoformat()
     run_id = uuid4().hex
-    snapshots = {p: _fingerprint(p, hash_inputs) for p in inputs}
+    snapshots = {p: fingerprint(p, hash_inputs) for p in inputs}
     report = {
         "run_id": run_id,
         "schema_version": "0.1.0",
@@ -125,7 +92,7 @@ def run_pipeline(
             report["silver"] = result
             report["silver_segundos"] = round(perf_counter() - silver_started, 3)
             staged_report = temp_silver / SILVER_REPORT
-            _write_json(staged_report, {
+            write_json(staged_report, {
                 "run_id": run_id, "fonte": snapshots[raw_path],
                 "qualidade": result, "segundos": report["silver_segundos"],
             })
@@ -153,13 +120,13 @@ def run_pipeline(
         ]
         if do_gold:
             staged_report = temp_gold / GOLD_REPORT
-            _write_json(staged_report, report)
+            write_json(staged_report, report)
             publish.append((staged_report, gold_report))
 
         # O relatório e os dados existentes permanecem intocados se alguma
         # transformação falhar. Não há transação distribuída entre arquivos.
         for source, snapshot in snapshots.items():
-            _assert_unchanged(source, snapshot)
+            assert_unchanged(source, snapshot)
         check_paths(inputs, outputs)
         for source, destination in publish:
             source.replace(destination)

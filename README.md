@@ -6,7 +6,7 @@ Plataforma de dados geoespaciais em desenvolvimento para monitorar transformaç�
 
 ## Estado atual
 
-O projeto tem dois incrementos técnicos. A **PoC 001** prepara uma camada territorial de terras indígenas da Funai. A **PoC 002** processa a hidrografia da ANA e cruza os trechos com os polígonos das terras indígenas.
+O projeto tem três incrementos técnicos. A **PoC 001** prepara uma camada territorial de terras indígenas da Funai. A **PoC 002** processa a hidrografia da ANA e cruza os trechos com os polígonos das terras indígenas. A **PoC 003** acrescenta a série histórica de superfície de água do MapBiomas.
 
 ### PoC 001 — terras indígenas
 
@@ -48,9 +48,22 @@ Resultados de referência da execução local:
 
 A extensão é somada por TI; trechos em limites compartilhados ou territórios sobrepostos podem aparecer mais de uma vez. “Sem trecho linear encontrado” não comprova ausência de rios ou de água. Rótulos não correspondem necessariamente a rios únicos.
 
+### PoC 003 — superfície de água
+
+A PoC 003 transforma a planilha do MapBiomas Água (Coleção 5) em uma série anual por TI (1985–2025) e calcula indicadores de variação, integrados à hidrografia da PoC 002.
+
+| Medida | Resultado |
+|---|---:|
+| TIs com registro / sem registro | 583 / 85 |
+| Registros da série anual Silver | 23.903 |
+| TIs com redução / aumento entre 1985–1989 e 2021–2025 | 447 / 127 |
+| Soma das superfícies mapeadas em 2025 | 7.379,3 km² |
+
+“Sem registro” é diferente de superfície igual a zero. Totais somam TIs que podem se sobrepor. Veja a [documentação da PoC 003](docs/poc-003-agua.md).
+
 ### Testes e arquitetura
 
-Na verificação local registrada após a revisão da PoC 002, **194 testes passaram e 5 foram pulados**. Os pulos ocorreram por restrições do Windows para criação de links simbólicos. A CI executa as verificações em Linux e Windows, inclusive os testes da dashboard.
+Na verificação local após a consolidação das três PoCs (Windows), **222 testes passaram e 5 foram pulados** por restrições para criação de links simbólicos. Os três contratos de importação foram mantidos. A CI está configurada para Linux e Windows.
 
 A arquitetura da PoC 001:
 
@@ -78,7 +91,7 @@ flowchart LR
     E --> F[Dashboard e CSV]
 ```
 
-A orquestração da PoC 001 fica em `src/territorio_vivo/pipeline.py`; a PoC 002 é executada pelo pacote `src/territorio_vivo/hidrografia/`. Consulte a [arquitetura da PoC 001](docs/arquitetura.md), a [documentação da PoC 002](docs/poc-002-hidrografia.md) e a [decisão de armazenamento Silver](docs/decisoes/001-armazenamento-silver.md).
+A orquestração da PoC 001 fica em `src/territorio_vivo/pipeline.py`; as PoCs 002 e 003 são executadas pelos pacotes `hidrografia/` e `mapbiomas_agua/`, independentes entre si. Consulte a [arquitetura](docs/arquitetura.md), a [documentação da PoC 002](docs/poc-002-hidrografia.md) e a [decisão de armazenamento Silver](docs/decisoes/001-armazenamento-silver.md).
 
 ## Como executar
 
@@ -144,6 +157,23 @@ Saídas principais:
 
 A BHO6 tem aproximadamente 4 GB e a Silver de drenagem pode ultrapassar 2 GB. Reserve espaço livre para arquivos temporários. O pipeline processa em lotes; tempo e espaço necessários variam conforme o computador e as geometrias.
 
+### Executar a PoC 003
+
+Baixe a planilha de superfície de água por Territórios Indígenas do MapBiomas Água (Coleção 5) e coloque-a em `data/raw/mapbiomas/agua/`, com o nome original. Depois de executar a PoC 002:
+
+```powershell
+python -m territorio_vivo.mapbiomas_agua
+```
+
+Saídas principais:
+
+- `data/silver/mapbiomas/superficie_agua_anual_ti.parquet` e `relatorio_qualidade_superficie_agua.json`
+- `data/gold/agua/superficie_agua_territorial_anual.parquet`
+- `data/gold/agua/indicadores_agua_territorial.parquet`
+- `data/gold/agua/relatorio_execucao_agua.json`
+
+Cada etapa também pode ser executada isoladamente com `--etapa silver` ou `--etapa gold`.
+
 ### Abrir a dashboard
 
 ```powershell
@@ -152,11 +182,13 @@ python -m streamlit run dashboards/app_hidrografia.py
 
 Abra o endereço indicado no terminal, normalmente `http://localhost:8501`. A dashboard oferece:
 
-- **Panorama nacional:** TIs com e sem trechos lineares encontrados, lista de TIs sem trecho e territórios com maior extensão mapeada.
-- **Visão territorial:** indicadores, mapa, nomenclaturas e trechos da TI selecionada. Informe o `cotrecho` para aproximar e destacar um segmento no mapa.
-- **Comparação entre TIs:** comparação de até oito territórios.
-- **Qualidade dos dados:** cobertura nominal e ressalvas da ingestão.
-- **Exportação:** CSV dos indicadores, trechos e nomenclaturas.
+- **Panorama nacional:** drenagem e superfície de água, com mapa da variação histórica.
+- **Terra indígena:** indicadores, mapa, nomes e trechos da TI selecionada, além da sua série anual de água.
+- **Comparação entre TIs:** um único seletor de até oito territórios para drenagem e água.
+- **Qualidade e método:** cobertura e limitações das fontes.
+- **Exportação:** CSV das tabelas exibidas.
+
+A superfície de água é opcional: sem a PoC 003, a drenagem continua disponível.
 
 Atualizar ou reiniciar a dashboard não executa o pipeline. Para detalhes de instalação e uso, consulte o [README da dashboard](dashboards/README.md).
 
@@ -171,14 +203,15 @@ Os testes de integração usam dados sintéticos e não dependem de acesso às b
 
 ## Visão de evolução
 
-A PoC 001 prepara uma primeira fonte territorial; a PoC 002 acrescenta hidrografia da ANA. A visão original do produto inclui o Cerrado/DF e entorno e segue como referência para incrementos futuros.
+A PoC 001 prepara uma primeira fonte territorial; a PoC 002 acrescenta hidrografia da ANA; a PoC 003, a série histórica de água. A visão original do produto inclui o Cerrado/DF e entorno e segue como referência para incrementos futuros.
 
 | Incremento | Entrega | Situação |
 |---|---|---|
 | PoC 001 | Fonte Funai, qualidade e Silver GeoParquet | Implementada |
 | PoC 002 | BHO6, cruzamento por TI, indicadores e dashboard | Implementada |
+| PoC 003 | MapBiomas Água, série 1985–2025 e indicadores por TI | Implementada |
 | Próximo | Novas fontes públicas e cruzamentos territoriais | Planejado |
-| Futuro | Indicadores multitemporais e atualização incremental | Planejado |
+| Futuro | Novos indicadores multitemporais e atualização incremental | Planejado |
 | Futuro | Persistência PostGIS e novas interfaces de consulta | Planejado |
 
 ## Estrutura
@@ -197,6 +230,7 @@ territorio-vivo/
 │   ├── processing/
 │   ├── storage/
 │   ├── hidrografia/         # Pipeline ANA BHO6 por TI
+│   ├── mapbiomas_agua/      # Pipeline MapBiomas Água por TI
 │   ├── config.py
 │   └── pipeline.py
 └── tests/
@@ -206,8 +240,9 @@ territorio-vivo/
 
 - [Visão do produto — documento original](docs/visao-do-produto.md)
 - [Fontes de dados](docs/fontes-de-dados.md)
-- [Arquitetura da PoC 001](docs/arquitetura.md)
+- [Arquitetura](docs/arquitetura.md)
 - [PoC 002: hidrografia das terras indígenas](docs/poc-002-hidrografia.md)
-- [Dashboard de hidrografia](dashboards/README.md)
+- [PoC 003: superfície de água](docs/poc-003-agua.md)
+- [Dashboard](dashboards/README.md)
 - [Segurança e riscos residuais](docs/seguranca.md)
 - [ADR 001: GeoParquet para a camada Silver](docs/decisoes/001-armazenamento-silver.md)

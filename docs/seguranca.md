@@ -2,6 +2,8 @@
 
 **Última revisão:** 27/12/2026 · **Escopo:** pipelines locais das PoCs 001 e 002 e dashboard
 
+> A PoC 003 (28/12/2026) ainda não passou por auditoria de segurança. Ela lê uma planilha `.xlsm` com `openpyxl`, que não executa macros, e reutiliza a proteção de caminhos da PoC 002. As dependências `openpyxl` e `numpy` passaram a ser declaradas; repita o `pip-audit`.
+
 ## Contexto de ameaça
 
 Os pipelines são executados localmente, por quem escolhe os caminhos de entrada

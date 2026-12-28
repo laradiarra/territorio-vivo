@@ -12,6 +12,7 @@ dist/
 # Testes e qualidade de código
 .pytest_cache/
 .ruff_cache/
+.import_linter_cache/
 .coverage
 htmlcov/
 

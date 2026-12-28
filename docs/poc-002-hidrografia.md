@@ -20,7 +20,7 @@ flowchart LR
 | Arquivo | Responsabilidade |
 |---|---|
 | `hidrografia/__init__.py` | Identifica o pacote Python do segundo incremento. |
-| `hidrografia/io.py` | Protege os caminhos de entrada e saída; cria metadados GeoParquet e temporários de publicação. |
+| `hidrografia/io.py` | Cria os metadados GeoParquet. A proteção de caminhos e a publicação atômica ficam em `storage/`, compartilhadas com as demais PoCs. |
 | `hidrografia/silver.py` | Lê a camada ANA em lotes Arrow, normaliza atributos, valida registros, grava e verifica a Silver. |
 | `hidrografia/gold.py` | Valida as entradas, faz o cruzamento espacial com as TIs, recalcula comprimentos e agrega indicadores. |
 | `hidrografia/pipeline.py` | Coordena as duas etapas e seus relatórios, registra a execução e prepara os destinos. |

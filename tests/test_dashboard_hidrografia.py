@@ -1,9 +1,10 @@
-"""Dashboard executada sobre produtos sintéticos, sem depender de `data/`."""
+"""Dashboard (drenagem e água) sobre produtos sintéticos, sem depender de `data/`."""
 
 import json
 import shutil
 from pathlib import Path
 
+import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
@@ -11,6 +12,7 @@ import shapely as shp
 
 from territorio_vivo.hidrografia.gold import build_gold
 from territorio_vivo.hidrografia.io import geo_metadata
+from territorio_vivo.mapbiomas_agua.pipeline import run_pipeline
 
 pytest.importorskip("streamlit", reason="Streamlit é opcional; necessário apenas para a dashboard")
 from streamlit.testing.v1 import AppTest  # noqa: E402
@@ -27,8 +29,7 @@ def _write_geo(path, columns, shapes):
 @pytest.fixture
 def project(tmp_path):
     """Duas TIs homônimas, a primeira com um buraco, e uma TI sem drenagem."""
-    (tmp_path / "dashboards").mkdir()
-    shutil.copy(APP, tmp_path / "dashboards")
+    shutil.copytree(APP.parent, tmp_path / "dashboards", ignore=shutil.ignore_patterns("__pycache__"))
     land = tmp_path / "data/silver/territorio/terras_indigenas.parquet"
     _write_geo(land, {
         "codigo_ti": ["101", "102", "103"],
@@ -145,7 +146,8 @@ def test_avisa_quando_indicadores_e_detalhe_divergem_apos_republicacao(project):
     column = table.schema.get_field_index("qtd_trechos")
     pq.write_table(table.set_column(column, "qtd_trechos", pa.array([9, 1, 0])), path)
     app.run()
-    assert app.metric[0].value == "9"  # o cache não esconde o arquivo novo
+    trechos = next(m for m in app.metric if m.label == "Trechos mapeados")
+    assert trechos.value == "9"  # o cache não esconde o arquivo novo
     assert "divergem" in app.warning[0].value
 
 
@@ -163,3 +165,89 @@ def test_contagens_usam_separador_brasileiro(project):
     app = _run(project)
     assert "5.000" in {metric.value for metric in app.metric}
     assert any("3.126 feições" in text.value for text in app.markdown)
+
+
+def _metricas(app):
+    return {m.label: m.value for m in app.metric}
+
+
+@pytest.fixture
+def project_com_agua(project):
+    """101: água cai pela metade. 102: parte de zero. 103: sem registro."""
+    anos = range(1985, 2026)
+    agua = pd.DataFrame({
+        "codigo_ti": pd.array([c for c in ("101", "102") for _ in anos], dtype="string"),
+        "ano": [a for _ in range(2) for a in anos],
+        "area_agua_ha": [100.0 if a <= 1989 else 50.0 for a in anos]
+        + [0.0 if a <= 1989 else 10.0 for a in anos],
+    })
+    silver_agua = project / "data/silver/mapbiomas/agua.parquet"
+    silver_agua.parent.mkdir(parents=True)
+    agua.to_parquet(silver_agua, index=False)
+    run_pipeline(
+        "gold",
+        silver_path=silver_agua,
+        hidrografia_path=project / "data/gold/hidrografia/indicadores_hidrograficos.parquet",
+        gold_dir=project / "data/gold/agua",
+    )
+    return project
+
+
+def _selecionar(app, indice):
+    selector = app.sidebar.selectbox[0]
+    selector.set_value(selector.options[indice]).run()
+    assert not app.exception
+
+
+def test_sem_gold_de_agua_a_drenagem_continua_disponivel(project):
+    app = _run(project)
+    assert any("mapbiomas_agua" in info.value for info in app.info)
+    assert "Trechos mapeados" in _metricas(app)
+
+
+def test_agua_segue_a_ti_selecionada_e_distingue_ausencias(project_com_agua):
+    app = _run(project_com_agua)
+    assert not app.warning
+    assert _metricas(app)["Variação percentual"] == "-50,0%"
+
+    _selecionar(app, 1)
+    assert _metricas(app)["Variação percentual"] == "Não calculável"
+
+    _selecionar(app, 2)
+    assert "Variação percentual" not in _metricas(app)
+    assert any("não significa superfície de água igual a zero" in i.value for i in app.info)
+
+
+def test_mapa_de_agua_tem_tooltip_e_classes(project_com_agua):
+    mapa = next(
+        deck for chart in _run(project_com_agua).get("deck_gl_json_chart")
+        if (deck := json.loads(chart.proto.json))["layers"][0]["@@type"] == "GeoJsonLayer"
+    )
+    feicoes = mapa["layers"][0]["data"]["features"]
+    assert [f["properties"]["situacao"] for f in feicoes] == [
+        "Redução", "Aumento", "Sem registro MapBiomas",
+    ]
+    # O frontend do Streamlit já consulta `properties`; o prefixo quebraria o tooltip.
+    assert "properties." not in _run(project_com_agua).get("deck_gl_json_chart")[0].proto.tooltip
+
+
+def test_tabelas_nao_expoem_nomes_tecnicos(project_com_agua):
+    app = _run(project_com_agua)
+    colunas = {c for tabela in app.dataframe for c in tabela.value.columns}
+    assert colunas and not [c for c in colunas if "_" in c]
+
+
+def test_comparacao_sobrevive_a_troca_de_ti(project_com_agua):
+    app = _run(project_com_agua)
+    app.multiselect[0].set_value(app.multiselect[0].options).run()
+    _selecionar(app, 1)
+    assert len(app.multiselect[0].value) == 3
+
+
+def test_avisa_quando_a_agua_esta_desatualizada(project_com_agua):
+    path = project_com_agua / "data/gold/hidrografia/indicadores_hidrograficos.parquet"
+    table = pq.read_table(path)
+    column = table.schema.get_field_index("extensao_km")
+    pq.write_table(table.set_column(column, "extensao_km", pa.array([1.0, 2.0, 3.0])), path)
+    app = _run(project_com_agua)
+    assert any("outra versão" in w.value for w in app.warning)

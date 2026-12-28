@@ -1,4 +1,44 @@
-# Arquitetura da PoC 001 — Território Vivo
+# Arquitetura — Território Vivo
+
+## Visão da plataforma (PoCs 001 a 003)
+
+**Atualizado em:** 28/12/2026
+
+```mermaid
+flowchart LR
+    F[Raw: Funai] --> P1[PoC 001] --> ST[Silver territorial]
+    A[Raw: ANA BHO6] --> P2[PoC 002]
+    ST --> P2 --> SH[Silver drenagem] --> GH[Gold hidrografia]
+    M[Raw: MapBiomas Água] --> P3[PoC 003] --> SA[Silver água]
+    GH --> P3
+    SA --> GA[Gold água]
+    GH --> D[Dashboard]
+    GA --> D
+    ST --> D
+```
+
+Os pipelines se comunicam somente por arquivos das camadas; nenhum importa outro.
+
+| Componente compartilhado | Responsabilidade |
+|---|---|
+| `config.py` | Caminhos padrão das fontes e camadas. |
+| `logs.py` | Formato de log das linhas de comando. |
+| `quality/errors.py` | `QualityError`, violação de contrato de camada. |
+| `storage/publish.py` | Proteção das fontes e substituição atômica. |
+| `storage/lineage.py` | Identificação das fontes, verificação de alteração e relatórios JSON. |
+| `storage/geoparquet.py` | GeoParquet com verificação de leitura. |
+
+Os contratos em `pyproject.toml` (`lint-imports`) verificam que a geometria não conhece o pipeline, que os pipelines são independentes e que os componentes compartilhados não os importam.
+
+| PoC | Execução | Etapas isoladas | Documentação |
+|---|---|---|---|
+| 001 | `python -m territorio_vivo.pipeline` | `validate_quality.py` (só qualidade Raw) | este documento |
+| 002 | `python -m territorio_vivo.hidrografia` | `--etapa silver` / `gold` | [PoC 002](poc-002-hidrografia.md) |
+| 003 | `python -m territorio_vivo.mapbiomas_agua` | `--etapa silver` / `gold` | [PoC 003](poc-003-agua.md) |
+
+A publicação é atômica **por arquivo**. Não há transação entre arquivos nem bloqueio contra execuções simultâneas.
+
+# Arquitetura da PoC 001
 
 **Data:** 27/12/2026 · **Escopo:** pipeline ETL dos dados poligonais de terras indígenas brasileiras
 
@@ -110,6 +150,7 @@ isoladamente a qualidade de toda a arquitetura.
 O workflow de CI executa testes sintéticos e contrato de importação em
 Linux e Windows com Python 3.12. O resultado da suíte completa do projeto
 está no [README](../README.md#testes-e-arquitetura).
+Os contratos das demais fronteiras estão na visão da plataforma, acima.
 
 ## Limitações e evolução
 

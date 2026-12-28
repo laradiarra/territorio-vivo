@@ -1,6 +1,6 @@
-# Dashboard local de hidrografia
+# Dashboard local de água e hidrografia
 
-A dashboard permite explorar os trechos da ANA BHO6 encontrados dentro das Terras Indígenas da Funai. Ela lê os arquivos produzidos pela PoC 002 e pela Silver territorial da PoC 001; abrir ou atualizar a dashboard não reexecuta o pipeline.
+A dashboard permite explorar a drenagem da ANA BHO6 e a superfície de água do MapBiomas nas Terras Indígenas da Funai. Ela lê os arquivos das PoCs 002 e 003 e a Silver territorial da PoC 001; abrir ou atualizar a dashboard não reexecuta o pipeline.
 
 ## Requisitos e execução
 
@@ -32,6 +32,14 @@ data/gold/hidrografia/hidrografia_territorial.parquet
 data/gold/hidrografia/nomenclaturas_hidrograficas.parquet
 ```
 
+Opcionais, para as visões de superfície de água (`python -m territorio_vivo.mapbiomas_agua`):
+
+```text
+data/gold/agua/superficie_agua_territorial_anual.parquet
+data/gold/agua/indicadores_agua_territorial.parquet
+data/silver/mapbiomas/relatorio_qualidade_superficie_agua.json
+```
+
 Se os produtos Gold ainda não existem ou precisam refletir outra versão da fonte, execute o pipeline:
 
 ```powershell
@@ -44,29 +52,52 @@ Se o pipeline publicar novos arquivos com a dashboard aberta, a próxima intera�
 
 ## Abas
 
-- **Panorama nacional:** total de TIs, quantas têm ao menos um trecho linear encontrado, quantas não têm, lista dessas TIs e as dez com maior extensão mapeada. Também permite baixar os indicadores de todas as TIs.
-- **Visão territorial:** mapa e indicadores da TI selecionada, tabela de rótulos e tabela de trechos. Permite baixar nomenclaturas e trechos em CSV.
-- **Comparação entre TIs:** compara até oito territórios e permite baixar a seleção em CSV.
-- **Qualidade dos dados:** resume nomes disponíveis, ausências e ressalvas da ingestão.
+A terra indígena escolhida na barra lateral define apenas a aba **Terra indígena** (e o valor inicial da comparação).
 
-Há TIs homônimas na base. Por isso o gráfico comparativo identifica cada barra por código e nome.
+| Aba | Drenagem | Superfície de água |
+|---|---|---|
+| Panorama nacional | Cobertura, TIs sem trecho, maiores extensões | Totais, série anual, mapa de variação, maiores reduções e aumentos |
+| Terra indígena | Indicadores, mapa, nomes e trechos | Indicadores, série anual e quinquênios |
+| Comparação entre TIs | Barras e tabela (até oito TIs) | Séries anuais e tabela, com o mesmo seletor |
+| Qualidade e método | Completude e ressalvas | Cobertura, zeros e TIs sem registro |
 
-Os arquivos CSV usam codificação UTF-8 com BOM, vírgula como separador de colunas e ponto decimal. No Excel em português, importe-os por **Dados > De Texto/CSV**. Defina os códigos como texto para preservar zeros à esquerda.
+Há TIs homônimas na base; por isso os gráficos identificam cada uma por código e nome.
 
-## Mapa e aproximação por `cotrecho`
+Os CSV usam UTF-8 com BOM, vírgula como separador, ponto decimal e os mesmos rótulos das tabelas. No Excel em português, importe-os por **Dados > De Texto/CSV**, com os códigos como texto.
 
-O campo de aproximação aceita apenas trechos da TI selecionada. O trecho escolhido aparece em vermelho e o mapa se ajusta para mostrá-lo inteiro, com aproximação máxima no nível 13. **Limpar aproximação** volta ao enquadramento da TI.
+Na tela, números seguem o padrão brasileiro. A tabela de trechos usa o formato do navegador.
 
-O contorno inclui os limites internos de TIs com áreas excluídas do polígono. As coordenadas enviadas ao navegador são arredondadas para seis casas decimais (cerca de 0,1 m), apenas para o desenho. As medidas vêm da Gold e não são recalculadas.
+## Organização do código
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `app_hidrografia.py` | Página, seleção e abas. O nome foi mantido para não mudar o comando de execução. |
+| `painel_hidrografia.py` | Visões da drenagem. |
+| `painel_agua.py` e `mapa_agua.py` | Visões e mapa da superfície de água. |
+| `ui_comum.py` | Formatação, rótulos, gráficos, enquadramento e legendas. |
+
+Depois de alterar um módulo de painel, reinicie o Streamlit.
+
+## Mapas
+
+O mapa da TI mostra o limite (com áreas internas excluídas), a drenagem e, quando solicitado, o trecho em foco em vermelho. O campo de aproximação aceita apenas trechos da TI selecionada; o zoom máximo é o nível 13.
+
+O mapa nacional de água colore cada TI pela variação entre 1985–1989 e 2021–2025. A escala satura no percentil 95; TIs sem registro e indicadores não calculáveis têm cores próprias. Os limites são simplificados e arredondados somente para o desenho.
+
+O mapa base (CARTO) requer acesso à internet.
 
 ## Desempenho
 
-A cada interação, o Streamlit reexecuta o app inteiro, inclusive as abas que não estão visíveis. Por isso as leituras e os caminhos do mapa ficam em cache para as oito TIs mais recentes. Na TI com mais trechos (22.681), medições locais com o `AppTest`, sem contar o desenho no navegador, indicaram:
+O Streamlit reexecuta o app inteiro a cada interação, inclusive as abas não visíveis. Por isso leituras, caminhos e o GeoJSON nacional ficam em cache, invalidado pela data de modificação dos arquivos. Medições locais com `AppTest` sobre os dados reais, em 28/12/2026, sem contar o desenho no navegador (TIs pequenas; antes = versão anterior da consolidação):
 
 | Medida | Antes | Depois |
 |---|---:|---:|
-| Nova execução com a TI em cache | cerca de 1,1 s | cerca de 0,5 s |
-| JSON enviado ao mapa | 25,2 MB | 7,3 MB |
+| Carga inicial | 3,8 s | 3,3 s |
+| Nova execução | 0,19 s | 0,20 s |
+| Troca de TI | 0,46 s | 0,30–0,35 s |
+| JSON do mapa nacional de água | 4,1 MB | 0,73 MB |
+
+Na revisão da PoC 002, a TI com mais trechos (22.681) enviava 7,3 MB ao mapa e levava cerca de 0,5 s por execução em cache.
 
 ## Testes
 
@@ -78,4 +109,4 @@ Os testes usam dados sintéticos e são pulados quando o Streamlit não está in
 
 ## Limites de interpretação
 
-“Sem drenagem mapeada” significa que nenhum trecho linear da BHO6 foi encontrado no polígono da TI. Isso não comprova ausência de rios ou de água. Os rótulos da fonte não identificam necessariamente rios únicos. A extensão do panorama soma resultados por TI e pode repetir trechos que cruzam territórios compartilhados ou sobrepostos. A densidade é extensão linear cartografada dividida pela área territorial; não mede dependência econômica nem disponibilidade hídrica. Como a BHO6 é uma camada de linhas, ela não permite calcular área de água em km².
+A superfície de água não mede volume nem disponibilidade. “Sem registro” no MapBiomas é diferente de zero. “Sem drenagem mapeada” significa que nenhum trecho linear da BHO6 foi encontrado no polígono da TI. Isso não comprova ausência de rios ou de água. Os rótulos da fonte não identificam necessariamente rios únicos. A extensão do panorama soma resultados por TI e pode repetir trechos que cruzam territórios compartilhados ou sobrepostos. A densidade é extensão linear cartografada dividida pela área territorial; não mede dependência econômica nem disponibilidade hídrica. Como a BHO6 é uma camada de linhas, ela não permite calcular área de água em km².

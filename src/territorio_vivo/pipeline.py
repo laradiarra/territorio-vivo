@@ -11,6 +11,7 @@ from pathlib import Path
 
 from territorio_vivo.config import TI_RAW_ENCODING, TI_RAW_PATH, TI_SILVER_PATH
 from territorio_vivo.ingestion.extract import read_shapefile
+from territorio_vivo.logs import configurar_logging
 from territorio_vivo.processing.transform import (
     transform_terras_indigenas, validate_silver,
 )
@@ -20,6 +21,7 @@ from territorio_vivo.quality.territorio import (
     REQUIRED_RULE_IDS, validate_terras_indigenas,
 )
 from territorio_vivo.storage.geoparquet import write_geoparquet
+from territorio_vivo.storage.publish import atomic_path
 
 
 logger = logging.getLogger(__name__)
@@ -79,8 +81,9 @@ def run_pipeline(
 
     logger.info("2/5 Avaliando qualidade Raw")
     report = validate_terras_indigenas(raw)
-    report_path.parent.mkdir(parents=True, exist_ok=True)
-    report.to_csv(report_path, index=False, encoding="utf-8-sig")
+    # Atômico: uma falha de escrita não trunca o relatório anterior.
+    with atomic_path(report_path) as staging:
+        report.to_csv(staging, index=False, encoding="utf-8-sig")
     summary = summarize_quality(report)
     logger.info("Qualidade: %s", summary)
     logger.info("Relatório: %s", report_path)
@@ -114,10 +117,7 @@ def main() -> int:
     parser.add_argument("--compression", default="zstd")
     args = parser.parse_args()
 
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)s | %(message)s",
-    )
+    configurar_logging()
     try:
         result = run_pipeline(
             args.raw, args.silver, report_path=args.report,

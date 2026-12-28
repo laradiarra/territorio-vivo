@@ -5,6 +5,8 @@ import json
 import logging
 from pathlib import Path
 
+from territorio_vivo.logs import configurar_logging
+
 from .pipeline import GOLD_DIR, LAYER, RAW_PATH, SILVER_PATH, TI_SILVER_PATH, run_pipeline
 
 
@@ -20,7 +22,7 @@ def main() -> int:
     parser.add_argument("--sha256", action="store_true", help="Calcula SHA-256 das fontes da execução")
     args = parser.parse_args()
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
+    configurar_logging()
     try:
         report = run_pipeline(
             args.raw, args.ti, args.silver, args.gold_dir,

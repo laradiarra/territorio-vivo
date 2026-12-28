@@ -4,10 +4,11 @@ Não conhece regras de negócio, caminhos da Funai ou o pipeline.
 """
 
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 import geopandas as gpd
 from geopandas.testing import assert_geodataframe_equal
+
+from territorio_vivo.storage.publish import atomic_path
 
 
 def read_geoparquet(path: str | Path) -> gpd.GeoDataFrame:
@@ -27,15 +28,7 @@ def write_geoparquet(
     escrita ou validação substitua um GeoParquet válido anterior.
     """
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    # Fecha o temporário antes da escrita: compatível com Windows.
-    with NamedTemporaryFile(
-        dir=path.parent, suffix=".parquet", prefix=".tmp-", delete=False
-    ) as handle:
-        temporary_path = Path(handle.name)
-
-    try:
+    with atomic_path(path) as temporary_path:
         gdf.to_parquet(temporary_path, compression=compression, index=False)
         recovered = read_geoparquet(temporary_path)
         assert_geodataframe_equal(
@@ -44,8 +37,5 @@ def write_geoparquet(
             check_dtype=True,
             check_crs=True,
         )
-        temporary_path.replace(path)
-    finally:
-        temporary_path.unlink(missing_ok=True)
 
     return path
