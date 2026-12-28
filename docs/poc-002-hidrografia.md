@@ -125,12 +125,3 @@ lint-imports
 A execução completa de 27/12/2026 processou os 5.503.393 trechos em 66,4 s (Silver 28,5 s, Gold 37,9 s) e gerou 329.921 pares TI/trecho. Das 668 TIs, 650 têm drenagem mapeada. Os valores estão em `relatorio_execucao_hidrografia.json`.
 
 Um perfil posterior com 11 dos 84 lotes da Silver indicou onde o tempo se concentra: compressão Zstandard e validação das geometrias na Silver; interseção exata e decodificação de WKB na Gold. São operações necessárias ao contrato de dados, por isso o algoritmo foi mantido.
-
-### Evidência de validação da entrega original
-
-- 189 testes aprovados em Linux/Python 3.12, combinando a versão consultada do repositório com a nova PoC e a base pública de TIs fornecida anteriormente (147 testes da PoC 001 e 42 novos).
-- Import Linter: contrato existente mantido, nenhum contrato quebrado.
-- Execução independente da Silver com 100.001 trechos sintéticos.
-- Execução completa também pela interface de linha de comando com os 668 polígonos reais da Funai e 668 linhas sintéticas posicionadas para testar os limites territoriais e a agregação. Todas as 668 TIs foram mantidas. Os indicadores desse teste não representam a hidrografia real.
-
-A entrega inclui apenas os arquivos novos, sem dados, sem dependências empacotadas e sem alterações remotas no GitHub. A execução integral da BHO6, então pendente, está registrada acima.

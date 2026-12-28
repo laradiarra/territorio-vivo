@@ -98,9 +98,8 @@ erros nem devem substituir os valores originais.
 
 ## Qualidade de software
 
-A suíte de 147 testes (146 aprovados e 1 pulado na execução local) cobre funções geométricas, leitura,
-regras, consolidação de relatório, gate, transformação, armazenamento e
-integração. Inclui cenários de falha: dados críticos inválidos interrompem
+Os testes da PoC 001 cobrem funções geométricas, leitura, regras, consolidação de relatório, gate, transformação, armazenamento e
+integração. Incluem cenários de falha: dados críticos inválidos interrompem
 a operação e a publicação anterior é preservada.
 
 O contrato de importação em pyproject.toml impede que o módulo de geometria
@@ -109,8 +108,8 @@ orquestração. Este contrato verifica uma fronteira específica e não prova
 isoladamente a qualidade de toda a arquitetura.
 
 O workflow de CI executa testes sintéticos e contrato de importação em
-Linux e Windows com Python 3.12. A primeira execução remota deve ser
-confirmada na aba Actions depois do push.
+Linux e Windows com Python 3.12. O resultado da suíte completa do projeto
+está no [README](../README.md#testes-e-arquitetura).
 
 ## Limitações e evolução
 
@@ -121,7 +120,9 @@ confirmada na aba Actions depois do push.
   não substitui o GeoParquet anterior.
 - A origem e a data efetiva da versão da fonte ainda não são mantidas em
   manifesto com checksum; a rastreabilidade atual é básica.
-- Não há alerta automatizado, orquestrador externo, banco PostGIS ou
-  camada Gold. Esses incrementos dependem de necessidades demonstradas.
+- Não há alerta automatizado, orquestrador externo ou banco PostGIS. Esses
+  incrementos dependem de necessidades demonstradas.
+- A camada Gold e a dashboard não fazem parte desta PoC; foram acrescentadas
+  pela [PoC 002](poc-002-hidrografia.md).
 - O pipeline não define áreas oficiais, limites legais, prioridades
   territoriais ou conclusões socioambientais sozinho.
