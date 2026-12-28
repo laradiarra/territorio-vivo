@@ -24,6 +24,28 @@ Cada fonte só entra no projeto depois de verificados: forma de acesso, formato,
 - Limitações conhecidas (cobertura, escala, atraso de publicação)
 
 
+## Fonte implementada — PoC 002: trechos de drenagem (BHO6)
+
+| Campo | Registro |
+|---|---|
+| Instituição | Agência Nacional de Águas e Saneamento Básico (ANA) |
+| Acesso | [Registro da BHO6 no catálogo de metadados](https://metadados.snirh.gov.br/geonetwork/srv/api/records/32e309da-a8c1-443f-90ac-0cd79ce6a33d) · [download direto do GeoPackage](https://metadados.snirh.gov.br/files/32e309da-a8c1-443f-90ac-0cd79ce6a33d/geoft_bho_trecho_drenagem.gpkg) |
+| Formato utilizado | GeoPackage (`geoft_bho_trecho_drenagem.gpkg`, cerca de 4 GB) |
+| CRS observado | SIRGAS 2000 — EPSG:4674 |
+| Versão | 6.2.4 no catálogo; `bho_v_06_02_04`, de 11/10/2022, no campo `dsversao` da maioria dos trechos |
+| Referência da análise | Dezembro de 2026 |
+| Frequência declarada no catálogo | Contínua |
+| Licença e atribuição | O catálogo informa “O acesso ao dado é livre”, sem indicar uma licença formal. O projeto cita a ANA como fonte. |
+| SHA-256 do arquivo analisado | Não registrado; pode ser obtido com a opção `--sha256` do pipeline |
+| Status | PoC implementada e validada localmente |
+
+O arquivo analisado contém 5.503.393 feições, das quais 3.126 são linhas de costa.
+Cerca de 75% dos trechos não têm nome na fonte. As demais limitações estão na
+[documentação da PoC 002](poc-002-hidrografia.md#limitações-analíticas).
+
+Referência oficial consultada em 27/12/2026:
+- [Base Hidrográfica Ottocodificada Multiescalas 6 (BHO 6)](https://metadados.snirh.gov.br/geonetwork/srv/api/records/32e309da-a8c1-443f-90ac-0cd79ce6a33d)
+
 ## Fonte implementada — PoC 001: terras indígenas poligonais
 
 | Campo | Registro |

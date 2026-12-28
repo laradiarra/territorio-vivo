@@ -7,6 +7,8 @@
 | Responsável | Lara Diarra |
 | Status | Aprovado |
 
+> **Nota de 27/12/2026:** este é o documento original, mantido como referência. As PoCs 001 e 002 seguiram outro recorte: terras indígenas de todo o país, com dados da Funai e da ANA. O estado atual está no [README](../README.md).
+
 ## Visão
 
 Uma plataforma que transforma dados territoriais e ambientais dispersos em informação confiável e comparável no tempo, para entender onde e com que intensidade um território está sendo transformado.
