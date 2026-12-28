@@ -31,6 +31,11 @@ _SOURCE = [
     ("dedominial", pa.string()),
     ("dsversao", pa.string()),
 ]
+OUTPUT_FILES = (
+    "hidrografia_territorial.parquet",
+    "indicadores_hidrograficos.parquet",
+    "nomenclaturas_hidrograficas.parquet",
+)
 _SILVER = [field for field, _ in _SOURCE] + ["noriocomp", "nooriginal", "is_coastline", "geometry"]
 _DETAIL = pa.schema(
     [
@@ -224,9 +229,7 @@ def build_gold(
     if batch_size < 1:
         raise ValueError("batch_size deve ser positivo")
     source, land, dest = Path(silver_path), Path(territories_path), Path(output_dir)
-    detail = dest / "hidrografia_territorial.parquet"
-    indicators = dest / "indicadores_hidrograficos.parquet"
-    names = dest / "nomenclaturas_hidrograficas.parquet"
+    detail, indicators, names = (dest / name for name in OUTPUT_FILES)
     check_paths([source, land], [detail, indicators, names])
 
     territories, polygons = _territories(land)
@@ -260,6 +263,6 @@ def build_gold(
             raise QualityError("Contagem divergente na leitura da Silver ou na gravação do detalhe")
         pq.write_table(summary, tmp_indicators, compression="zstd")
         pq.write_table(labels, tmp_names, compression="zstd")
-        metrics.update(trechos_lidos=file.metadata.num_rows, linhas_de_costa_excluidas=coast)
+        metrics.update(trechos_lidos=processed, linhas_de_costa_excluidas=coast)
         check_paths([source, land], [detail, indicators, names])
     return metrics

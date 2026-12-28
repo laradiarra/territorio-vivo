@@ -14,23 +14,17 @@ from uuid import uuid4
 
 from territorio_vivo.config import BASE_DIR, TI_SILVER_PATH
 
-from .gold import build_gold
+from .gold import OUTPUT_FILES as GOLD_FILES, build_gold
 from .io import check_paths
-from .silver import build_silver
+from .silver import DEFAULT_LAYER as LAYER, build_silver
 
 logger = logging.getLogger(__name__)
 
 RAW_PATH = BASE_DIR / "data/raw/ana/bho6/geoft_bho_trecho_drenagem.gpkg"
 SILVER_PATH = BASE_DIR / "data/silver/hidrografia/trechos_drenagem.parquet"
 GOLD_DIR = BASE_DIR / "data/gold/hidrografia"
-LAYER = "geoft_bho_trecho_drenagem"
 SILVER_REPORT = "relatorio_qualidade_hidrografia.json"
 GOLD_REPORT = "relatorio_execucao_hidrografia.json"
-GOLD_FILES = (
-    "hidrografia_territorial.parquet",
-    "indicadores_hidrograficos.parquet",
-    "nomenclaturas_hidrograficas.parquet",
-)
 
 
 def _state(path: Path) -> dict:

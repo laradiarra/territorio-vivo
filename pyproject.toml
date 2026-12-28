@@ -25,6 +25,10 @@ dev = [
     "import-linter>=2,<3",
 ]
 
+dashboard = [
+    "streamlit>=1.51,<2",
+]
+
 notebook = [
     "ipykernel>=6",
     "matplotlib>=3.8",

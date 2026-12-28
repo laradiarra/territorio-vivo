@@ -126,5 +126,7 @@ territorio-vivo/
 - [Visão do produto — documento original](docs/visao-do-produto.md)
 - [Fontes de dados](docs/fontes-de-dados.md)
 - [Arquitetura da PoC 001](docs/arquitetura.md)
+- [PoC 002: hidrografia das terras indígenas](docs/poc-002-hidrografia.md)
+- [Dashboard de hidrografia](dashboards/README.md)
 - [Segurança e riscos residuais](docs/seguranca.md)
 - [ADR 001: GeoParquet para a camada Silver](docs/decisoes/001-armazenamento-silver.md)
