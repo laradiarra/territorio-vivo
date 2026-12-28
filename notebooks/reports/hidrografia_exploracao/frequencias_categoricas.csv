@@ -1,0 +1,296 @@
+﻿coluna,valor,quantidade,percentual
+cocursodag,<AUSENTE>,1292,0.27
+cocursodag,4,769,0.16
+cocursodag,76,734,0.15
+cocursodag,6,652,0.14
+cocursodag,66,600,0.12
+cocursodag,44,579,0.12
+cocursodag,86,571,0.12
+cocursodag,42,563,0.12
+cocursodag,74,466,0.1
+cocursodag,492,427,0.09
+cocursodag,444,423,0.09
+cocursodag,46,423,0.09
+cocursodag,498,399,0.08
+cocursodag,868,395,0.08
+cocursodag,82,381,0.08
+cocursodag,8,347,0.07
+cocursodag,422,332,0.07
+cocursodag,496,331,0.07
+cocursodag,48,325,0.07
+cocursodag,494,321,0.07
+cocursodag,866,297,0.06
+cocursodag,456,284,0.06
+cocursodag,484,280,0.06
+cocursodag,4974,275,0.06
+cocursodag,778,268,0.06
+cocursodag,466,257,0.05
+cocursodag,4634,249,0.05
+cocursodag,864,247,0.05
+cocursodag,62,244,0.05
+cocursodag,774,241,0.05
+cobacia,1,14,0.0
+cobacia,23,10,0.0
+cobacia,83,10,0.0
+cobacia,21,9,0.0
+cobacia,31,9,0.0
+cobacia,81,9,0.0
+cobacia,5,9,0.0
+cobacia,4,9,0.0
+cobacia,2,9,0.0
+cobacia,24,8,0.0
+cobacia,22,8,0.0
+cobacia,32,8,0.0
+cobacia,63,8,0.0
+cobacia,61,8,0.0
+cobacia,82,8,0.0
+cobacia,9,8,0.0
+cobacia,73,8,0.0
+cobacia,3,8,0.0
+cobacia,13,7,0.0
+cobacia,25,7,0.0
+cobacia,85,7,0.0
+cobacia,33,7,0.0
+cobacia,51,7,0.0
+cobacia,43,7,0.0
+cobacia,6,7,0.0
+cobacia,53,7,0.0
+cobacia,7,7,0.0
+cobacia,35,6,0.0
+cobacia,93,6,0.0
+cobacia,27,6,0.0
+nogenerico,<AUSENTE>,246132,51.03
+nogenerico,Rio,108259,22.44
+nogenerico,Córrego,42728,8.86
+nogenerico,Igarapé,24502,5.08
+nogenerico,Riacho,21299,4.42
+nogenerico,Ribeirão,19942,4.13
+nogenerico,Arroio,5728,1.19
+nogenerico,Lajeado,1415,0.29
+nogenerico,Vereda,1336,0.28
+nogenerico,Baixão,1057,0.22
+nogenerico,Lago,904,0.19
+nogenerico,Paraná,828,0.17
+nogenerico,Sanga,770,0.16
+nogenerico,Brejo,551,0.11
+nogenerico,Riachão,515,0.11
+nogenerico,Arroyo,419,0.09
+nogenerico,Riozinho,391,0.08
+nogenerico,Caño,387,0.08
+nogenerico,Corixo,358,0.07
+nogenerico,Lagoa,344,0.07
+nogenerico,Quebrada,313,0.06
+nogenerico,Cabeceira,309,0.06
+nogenerico,Furo,308,0.06
+nogenerico,RIO,292,0.06
+nogenerico,Vazante,291,0.06
+nogenerico,Represa,263,0.05
+nogenerico,Baixa,256,0.05
+nogenerico,Grota,256,0.05
+nogenerico,Ilha,244,0.05
+nogenerico,Canal,165,0.03
+noligacao,<AUSENTE>,246132,51.03
+noligacao, ,182762,37.89
+noligacao,do,25632,5.31
+noligacao,da,15640,3.24
+noligacao,das,5736,1.19
+noligacao,dos,4843,1.0
+noligacao,de,1443,0.3
+noligacao,de los,49,0.01
+noligacao,de la,47,0.01
+noligacao,del,43,0.01
+noligacao,de las,21,0.0
+noligacao,bahia los,1,0.0
+noespecif,<AUSENTE>,246132,51.03
+noespecif,Grande,2300,0.48
+noespecif,Preto,1463,0.3
+noespecif,São Francisco,1241,0.26
+noespecif, ,1185,0.25
+noespecif,Branco,1032,0.21
+noespecif,Santo Antônio,1007,0.21
+noespecif,Peixe,919,0.19
+noespecif,Verde,859,0.18
+noespecif,São João,828,0.17
+noespecif,Fundo,785,0.16
+noespecif,Negro,723,0.15
+noespecif,Pardo,714,0.15
+noespecif,Vermelho,707,0.15
+noespecif,Cachoeira,694,0.14
+noespecif,Xingu,692,0.14
+noespecif,Tocantins,651,0.13
+noespecif,São Domingos,649,0.13
+noespecif,Pedras,632,0.13
+noespecif,Novo,624,0.13
+noespecif,Boa Vista,598,0.12
+noespecif,Barreiro,598,0.12
+noespecif,Onça,590,0.12
+noespecif,São José,587,0.12
+noespecif,Prata,579,0.12
+noespecif,Santana,577,0.12
+noespecif,Areia,570,0.12
+noespecif,Bonito,549,0.11
+noespecif,São Pedro,542,0.11
+noespecif,Claro,540,0.11
+noriocomp,<AUSENTE>,246132,51.03
+noriocomp,Rio Preto,1108,0.23
+noriocomp,Rio São Francisco,953,0.2
+noriocomp,Rio Branco,902,0.19
+noriocomp,Rio do Peixe,805,0.17
+noriocomp,Rio Grande,802,0.17
+noriocomp,Rio Verde,800,0.17
+noriocomp,Rio Negro,696,0.14
+noriocomp,Rio Pardo,696,0.14
+noriocomp,Rio Xingu,688,0.14
+noriocomp,Rio Tocantins,649,0.13
+noriocomp,Rio Novo,511,0.11
+noriocomp,Rio Vermelho,463,0.1
+noriocomp,Rio Claro,460,0.1
+noriocomp,Rio Parnaíba,454,0.09
+noriocomp,Rio Iriri,436,0.09
+noriocomp,Rio Araguaia,433,0.09
+noriocomp,Rio Tapajós,422,0.09
+noriocomp,Córrego Fundo,390,0.08
+noriocomp,Rio Purus,373,0.08
+noriocomp,Rio Juruena,362,0.08
+noriocomp,Rio Turvo,357,0.07
+noriocomp,Córrego Grande,348,0.07
+noriocomp,Rio Jari,330,0.07
+noriocomp,Rio Juruá,330,0.07
+noriocomp,Riacho Grande,328,0.07
+noriocomp,Rio Capivari,328,0.07
+noriocomp,Riachão,315,0.07
+noriocomp,Rio Amazonas,313,0.06
+noriocomp,Rio Santo Antônio,308,0.06
+nooriginal,<AUSENTE>,246132,51.03
+nooriginal,Rio Preto,1108,0.23
+nooriginal,Rio São Francisco,953,0.2
+nooriginal,Rio Branco,902,0.19
+nooriginal,Rio do Peixe,805,0.17
+nooriginal,Rio Grande,802,0.17
+nooriginal,Rio Verde,800,0.17
+nooriginal,Rio Negro,696,0.14
+nooriginal,Rio Pardo,696,0.14
+nooriginal,Rio Xingu,688,0.14
+nooriginal,Rio Tocantins,649,0.13
+nooriginal,Rio Novo,511,0.11
+nooriginal,Rio Vermelho,463,0.1
+nooriginal,Rio Claro,460,0.1
+nooriginal,Rio Parnaíba,454,0.09
+nooriginal,Rio Iriri,436,0.09
+nooriginal,Rio Araguaia,433,0.09
+nooriginal,Rio Tapajós,422,0.09
+nooriginal,Córrego Fundo,390,0.08
+nooriginal,Rio Purus,373,0.08
+nooriginal,Rio Juruena,362,0.08
+nooriginal,Rio Turvo,357,0.07
+nooriginal,Córrego Grande,348,0.07
+nooriginal,Rio Jari,330,0.07
+nooriginal,Rio Juruá,330,0.07
+nooriginal,Riacho Grande,328,0.07
+nooriginal,Rio Capivari,328,0.07
+nooriginal,Riachão,315,0.07
+nooriginal,Rio Amazonas,313,0.06
+nooriginal,Rio Santo Antônio,308,0.06
+cocdadesag,,12135,2.52
+cocdadesag,4,9999,2.07
+cocdadesag,86,5451,1.13
+cocdadesag,76,4858,1.01
+cocdadesag,6,4666,0.97
+cocdadesag,46,3848,0.8
+cocdadesag,42,3823,0.79
+cocdadesag,44,3584,0.74
+cocdadesag,48,3330,0.69
+cocdadesag,66,2975,0.62
+cocdadesag,8,2737,0.57
+cocdadesag,492,2503,0.52
+cocdadesag,74,2382,0.49
+cocdadesag,82,2035,0.42
+cocdadesag,496,1933,0.4
+cocdadesag,498,1768,0.37
+cocdadesag,484,1732,0.36
+cocdadesag,494,1718,0.36
+cocdadesag,444,1717,0.36
+cocdadesag,422,1645,0.34
+cocdadesag,868,1589,0.33
+cocdadesag,462,1395,0.29
+cocdadesag,456,1390,0.29
+cocdadesag,454,1347,0.28
+cocdadesag,<AUSENTE>,1292,0.27
+cocdadesag,864,1214,0.25
+cocdadesag,466,1185,0.25
+cocdadesag,866,1181,0.24
+cocdadesag,862,1065,0.22
+cocdadesag,464,1059,0.22
+nuordemcda,4.0,138445,28.7
+nuordemcda,5.0,110796,22.97
+nuordemcda,3.0,104315,21.63
+nuordemcda,6.0,51926,10.77
+nuordemcda,2.0,47543,9.86
+nuordemcda,7.0,13788,2.86
+nuordemcda,1.0,12135,2.52
+nuordemcda,8.0,1977,0.41
+nuordemcda,<AUSENTE>,1292,0.27
+nuordemcda,9.0,128,0.03
+nuordemcda,10.0,4,0.0
+nunivotto,8,192788,39.97
+nunivotto,7,166109,34.44
+nunivotto,9,62028,12.86
+nunivotto,6,47189,9.78
+nunivotto,10,6187,1.28
+nunivotto,5,5811,1.2
+nunivotto,4,816,0.17
+nunivotto,3,585,0.12
+nunivotto,2,379,0.08
+nunivotto,11,375,0.08
+nunivotto,1,76,0.02
+nunivotto,12,6,0.0
+nunivotcda,7.0,131836,27.33
+nunivotcda,6.0,104140,21.59
+nunivotcda,8.0,93777,19.44
+nunivotcda,5.0,66379,13.76
+nunivotcda,4.0,34932,7.24
+nunivotcda,9.0,24915,5.17
+nunivotcda,3.0,14769,3.06
+nunivotcda,2.0,6006,1.25
+nunivotcda,10.0,2336,0.48
+nunivotcda,1.0,1827,0.38
+nunivotcda,<AUSENTE>,1292,0.27
+nunivotcda,11.0,138,0.03
+nunivotcda,12.0,2,0.0
+nustrahler,1.0,241163,50.0
+nustrahler,2.0,111612,23.14
+nustrahler,3.0,61172,12.68
+nustrahler,4.0,34481,7.15
+nustrahler,5.0,18709,3.88
+nustrahler,6.0,8320,1.72
+nustrahler,7.0,4350,0.9
+nustrahler,<AUSENTE>,1292,0.27
+nustrahler,8.0,1079,0.22
+nustrahler,9.0,171,0.04
+dedominial,Estadual,401352,83.21
+dedominial,Internacional,56779,11.77
+dedominial,Federal,22926,4.75
+dedominial,Linha de Costa,1292,0.27
+dsversao,BHO bhae_v_01_01 de 2023-03-23,481135,99.75
+dsversao,BHO ilha_caviana_de_dentro_e_janauacu de 2018-02-20,255,0.05
+dsversao,BHO ilha_caviana_de_fora de 2018-02-20,235,0.05
+dsversao,BHO ilha_sao_luis de 2018-02-19,215,0.04
+dsversao,BHO ilha_mexiana de 2018-02-19,127,0.03
+dsversao,BHO ilha_de_sao_sebastiao de 2018-02-19,103,0.02
+dsversao,BHO ilha_florianopolis de 2018-02-15,67,0.01
+dsversao,BHO ilha_de_tinhare de 2018-02-19,59,0.01
+dsversao,BHO ilha_sao_francisco_do_sul de 2018-02-15,31,0.01
+dsversao,BHO ilha_grande de 2018-02-19,25,0.01
+dsversao,BHO ilha_de_maraca de 2018-02-20,21,0.0
+dsversao,BHO ilha_do_cardoso de 2018-02-16,15,0.0
+dsversao,BHO ilha_de_santo_amaro de 2018-02-19,15,0.0
+dsversao,BHO ilha_de_itaparica de 2018-02-19,11,0.0
+dsversao,BHO ilha_de_itamaraca de 2018-02-19,9,0.0
+dsversao,BHO ilha_da_cananeia de 2018-02-16,7,0.0
+dsversao,BHO ilha_das_pecas de 2018-02-16,5,0.0
+dsversao,BHO ilha_comprida de 2018-02-16,5,0.0
+dsversao,BHO ilha_do_superagui de 2018-02-16,3,0.0
+dsversao,BHO ilha_da_marambaia de 2018-02-19,3,0.0
+dsversao,BHO ilha_sao_vicente de 2018-02-19,1,0.0
+dsversao,BHO ilha_do_fundao de 2018-02-19,1,0.0
+dsversao,BHO ilha_do_governador de 2018-02-19,1,0.0

@@ -31,3 +31,9 @@ data/gold/
 # Arquivos do sistema operacional
 .DS_Store
 Thumbs.db
+
+# Material de estudo pessoal
+docs/apostila/
+
+# Pasta de brainstorm
+docs/brainstorm/

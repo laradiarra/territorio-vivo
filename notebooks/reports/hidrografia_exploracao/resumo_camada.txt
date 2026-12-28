@@ -1,0 +1,8 @@
+Camada: geoft_bhae_trecho_drenagem
+Arquivo: C:\Users\dev\Documents\projetos\territorio-vivo\data\raw\ana\bhae\geoft_bhae_trecho_drenagem.gpkg
+Registros: 482349
+Colunas: 28
+CRS: EPSG:4674
+Limites: [-81.3335347, -53.9005673, -34.7933849, 12.463067299999999]
+Tipos geométricos: {'MultiLineString': 482349}
+Checagens: {'tem_crs': True, 'tem_registros': True, 'geometrias_ausentes': 0, 'geometrias_vazias': 0, 'geometrias_invalidas': 0, 'geometrias_de_linha': 482349}
