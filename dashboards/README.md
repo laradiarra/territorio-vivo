@@ -1,6 +1,6 @@
-# Dashboard local de água e hidrografia
+# Dashboard local de água, hidrografia e cobertura da terra
 
-A dashboard permite explorar a drenagem da ANA BHO6 e a superfície de água do MapBiomas nas Terras Indígenas da Funai. Ela lê os arquivos das PoCs 002 e 003 e a Silver territorial da PoC 001; abrir ou atualizar a dashboard não reexecuta o pipeline.
+A dashboard permite explorar a drenagem da ANA BHO6, a superfície de água do MapBiomas e as mudanças de cobertura da terra nas Terras Indígenas da Funai. Ela lê os arquivos das PoCs 002, 003 e 004 e a Silver territorial da PoC 001; abrir ou atualizar a dashboard não reexecuta o pipeline.
 
 ## Requisitos e execução
 
@@ -40,6 +40,14 @@ data/gold/agua/indicadores_agua_territorial.parquet
 data/silver/mapbiomas/relatorio_qualidade_superficie_agua.json
 ```
 
+Opcionais, para a aba de cobertura da terra (`python -m territorio_vivo.cobertura_terra`), uma subpasta por análise:
+
+```text
+data/gold/cobertura_terra/<análise>/   # tabelas, GeoTIFF e relatório de execução
+```
+
+Gold gerada antes da inclusão de `colecao` e `classes` no relatório precisa ser refeita com `--etapa gold`.
+
 Se os produtos Gold ainda não existem ou precisam refletir outra versão da fonte, execute o pipeline:
 
 ```powershell
@@ -61,6 +69,14 @@ A terra indígena escolhida na barra lateral define apenas a aba **Terra indíge
 | Comparação entre TIs | Barras e tabela (até oito TIs) | Séries anuais e tabela, com o mesmo seletor |
 | Qualidade e método | Completude e ressalvas | Cobertura, zeros e TIs sem registro |
 
+## Uso e cobertura da terra
+
+A aba é independente da barra lateral: a análise é escolhida na própria aba. Ela mostra identificação, indicadores de interior e entorno, composição por classe (cores da legenda oficial), variações absolutas, matriz e ranking de transições, mapa das mudanças e o CSV dos indicadores.
+
+- **Nada é recalculado.** Áreas e percentuais vêm da Gold; a interface apenas filtra, ordena, rearranja e formata.
+- **Entorno.** Pode incluir outras TIs. Na análise da TI 1501 com 10 km, a tela informa a sobreposição aproximada de 27% com Alto Rio Guamá e Awá. É o resultado de uma verificação pontual sobre a base da Funai de dezembro de 2026, fixo na interface: não é calculado dinamicamente nem se atualiza se os limites mudarem.
+- **Mapa.** O GeoTIFF é reduzido em memória para até 1.600 pixels de lado (vizinho mais próximo) e enviado como imagem PNG. Manchas pequenas podem não aparecer. O arquivo analítico não é alterado. A imagem é esticada entre os limites geográficos, o que é adequado a recortes pequenos como este, próximo ao equador.
+
 Há TIs homônimas na base; por isso os gráficos identificam cada uma por código e nome.
 
 Os CSV usam UTF-8 com BOM, vírgula como separador, ponto decimal e os mesmos rótulos das tabelas. No Excel em português, importe-os por **Dados > De Texto/CSV**, com os códigos como texto.
@@ -74,6 +90,7 @@ Na tela, números seguem o padrão brasileiro. A tabela de trechos usa o formato
 | `app_hidrografia.py` | Página, seleção e abas. O nome foi mantido para não mudar o comando de execução. |
 | `painel_hidrografia.py` | Visões da drenagem. |
 | `painel_agua.py` e `mapa_agua.py` | Visões e mapa da superfície de água. |
+| `painel_cobertura.py` e `mapa_cobertura.py` | Visões e mapa da cobertura da terra. |
 | `ui_comum.py` | Formatação, rótulos, gráficos, enquadramento e legendas. |
 
 Depois de alterar um módulo de painel, reinicie o Streamlit.
@@ -102,11 +119,11 @@ Na revisão da PoC 002, a TI com mais trechos (22.681) enviava 7,3 MB ao mapa e 
 ## Testes
 
 ```powershell
-python -m pytest -q -W error tests/test_dashboard_hidrografia.py
+python -m pytest -q -W error tests/test_dashboard_hidrografia.py tests/test_dashboard_cobertura.py
 ```
 
 Os testes usam dados sintéticos e são pulados quando o Streamlit não está instalado.
 
 ## Limites de interpretação
 
-A superfície de água não mede volume nem disponibilidade. “Sem registro” no MapBiomas é diferente de zero. “Sem drenagem mapeada” significa que nenhum trecho linear da BHO6 foi encontrado no polígono da TI. Isso não comprova ausência de rios ou de água. Os rótulos da fonte não identificam necessariamente rios únicos. A extensão do panorama soma resultados por TI e pode repetir trechos que cruzam territórios compartilhados ou sobrepostos. A densidade é extensão linear cartografada dividida pela área territorial; não mede dependência econômica nem disponibilidade hídrica. Como a BHO6 é uma camada de linhas, ela não permite calcular área de água em km².
+“Classe mantida” não comprova conservação ambiental, e as diferenças entre interior e entorno não demonstram causa. A superfície de água não mede volume nem disponibilidade. “Sem registro” no MapBiomas é diferente de zero. “Sem drenagem mapeada” significa que nenhum trecho linear da BHO6 foi encontrado no polígono da TI. Isso não comprova ausência de rios ou de água. Os rótulos da fonte não identificam necessariamente rios únicos. A extensão do panorama soma resultados por TI e pode repetir trechos que cruzam territórios compartilhados ou sobrepostos. A densidade é extensão linear cartografada dividida pela área territorial; não mede dependência econômica nem disponibilidade hídrica. Como a BHO6 é uma camada de linhas, ela não permite calcular área de água em km².

@@ -1,0 +1,20 @@
+{
+  "origem": "Resultados do notebook exploratório 05 (dezembro de 2026), arredondados a 2 casas.",
+  "parametros": {"codigo_ti": "1501", "ano_inicial": 2000, "ano_final": 2025, "buffer_m": 10000},
+  "sha256_rasters": {
+    "2000": "ead28de8380456eae8b866d2f3dd60a3b4752266c5253b05c2dbfe074c0dc544",
+    "2025": "afb9d5f0acfaacf13e36930ead20ab99fbded10b414c7eecf6325085f1befb2f"
+  },
+  "tolerancia_ha": 1.0,
+  "tolerancia_pct": 0.01,
+  "indicadores": {
+    "interior": {"area_analisada_ha": 529411.84, "area_alterada_ha": 15141.59, "area_classe_mantida_ha": 514270.25, "percentual_area_alterada": 2.86},
+    "entorno": {"area_analisada_ha": 338071.10, "area_alterada_ha": 84563.14, "area_classe_mantida_ha": 253507.96, "percentual_area_alterada": 25.01}
+  },
+  "transicoes": [
+    {"zona": "interior", "origem": 3, "destino": 15, "area_ha": 8733.18},
+    {"zona": "entorno", "origem": 3, "destino": 15, "area_ha": 53179.01},
+    {"zona": "entorno", "origem": 3, "destino": 30, "area_ha": 765.99},
+    {"zona": "entorno", "origem": 15, "destino": 3, "area_ha": 12906.82}
+  ]
+}

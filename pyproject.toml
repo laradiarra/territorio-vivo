@@ -18,6 +18,8 @@ dependencies = [
     "pyarrow>=16",
     "numpy>=1.26,<3",
     "openpyxl>=3.1,<4",
+    "rasterio>=1.4,<2",
+    "affine>=2.4",
 ]
 
 [project.optional-dependencies]
@@ -31,6 +33,7 @@ dashboard = [
     "streamlit>=1.51,<2",
     "altair>=5,<7",
     "pydeck>=0.9,<1",
+    "pillow>=10",
 ]
 
 notebook = [
@@ -75,6 +78,7 @@ modules = [
     "territorio_vivo.pipeline",
     "territorio_vivo.hidrografia",
     "territorio_vivo.mapbiomas_agua",
+    "territorio_vivo.cobertura_terra",
 ]
 
 [[tool.importlinter.contracts]]
@@ -91,4 +95,18 @@ forbidden_modules = [
     "territorio_vivo.pipeline",
     "territorio_vivo.hidrografia",
     "territorio_vivo.mapbiomas_agua",
+    "territorio_vivo.cobertura_terra",
+]
+
+[[tool.importlinter.contracts]]
+name = "Camadas internas da PoC 004"
+type = "layers"
+containers = ["territorio_vivo.cobertura_terra"]
+layers = [
+    "__main__",
+    "pipeline",
+    "gold",
+    "silver",
+    "raster",
+    "contrato",
 ]

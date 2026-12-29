@@ -4,6 +4,8 @@
 
 > A PoC 003 (28/12/2026) ainda não passou por auditoria de segurança. Ela lê uma planilha `.xlsm` com `openpyxl`, que não executa macros, e reutiliza a proteção de caminhos da PoC 002. As dependências `openpyxl` e `numpy` passaram a ser declaradas; repita o `pip-audit`.
 
+> A PoC 004 (29/12/2026) também não passou por auditoria. Ela confere a assinatura TIFF antes de acionar o GDAL, restrito ao driver GTiff, e reutiliza a proteção de caminhos. A dependência `rasterio` (que traz o GDAL) passou a ser declarada; repita o `pip-audit`. A dashboard passou a ler o GeoTIFF Gold (com a mesma conferência de assinatura) e a gerar a imagem do mapa com Pillow, sujeito ao R5; a imagem é criada localmente, sem abrir imagens de terceiros.
+
 ## Contexto de ameaça
 
 Os pipelines são executados localmente, por quem escolhe os caminhos de entrada
@@ -79,7 +81,8 @@ completo. Cada novo perfil deve declarar suas regras.
 - **Falha:** divisão ou módulo inteiro no `ImageMath` pode encerrar o processo.
 - **Exposição:** o Pillow é instalado pelo Matplotlib, usado nos notebooks, e
   pelo Streamlit, usado na dashboard. Não é dependência dos pipelines, e o código
-  em `src/` e `dashboards/` não o importa diretamente.
+  em `src/` não o importa. Desde a PoC 004, `dashboards/mapa_cobertura.py` o usa
+  para codificar o PNG do mapa, sem `ImageMath` e sem abrir imagens de terceiros.
 - **Tratamento:** o alerta **não** é suprimido. O `pip-audit` continua
   terminando com código 1 no ambiente completo enquanto não houver correção.
 - **Ação:** atualizar assim que o aviso indicar uma versão corrigida.

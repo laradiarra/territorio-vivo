@@ -1,8 +1,8 @@
 # Arquitetura — Território Vivo
 
-## Visão da plataforma (PoCs 001 a 003)
+## Visão da plataforma (PoCs 001 a 004)
 
-**Atualizado em:** 28/12/2026
+**Atualizado em:** 29/12/2026
 
 ```mermaid
 flowchart LR
@@ -15,6 +15,9 @@ flowchart LR
     GH --> D[Dashboard]
     GA --> D
     ST --> D
+    GC --> D
+    C[Raw: MapBiomas cobertura] --> P4[PoC 004]
+    ST --> P4 --> SC[Silver cobertura] --> GC[Gold cobertura]
 ```
 
 Os pipelines se comunicam somente por arquivos das camadas; nenhum importa outro.
@@ -28,13 +31,14 @@ Os pipelines se comunicam somente por arquivos das camadas; nenhum importa outro
 | `storage/lineage.py` | Identificação das fontes, verificação de alteração e relatórios JSON. |
 | `storage/geoparquet.py` | GeoParquet com verificação de leitura. |
 
-Os contratos em `pyproject.toml` (`lint-imports`) verificam que a geometria não conhece o pipeline, que os pipelines são independentes e que os componentes compartilhados não os importam.
+Os contratos em `pyproject.toml` (`lint-imports`) verificam que a geometria não conhece o pipeline, que os pipelines são independentes e que os componentes compartilhados não os importam. Um quarto contrato fixa a ordem das camadas internas da PoC 004.
 
 | PoC | Execução | Etapas isoladas | Documentação |
 |---|---|---|---|
 | 001 | `python -m territorio_vivo.pipeline` | `validate_quality.py` (só qualidade Raw) | este documento |
 | 002 | `python -m territorio_vivo.hidrografia` | `--etapa silver` / `gold` | [PoC 002](poc-002-hidrografia.md) |
 | 003 | `python -m territorio_vivo.mapbiomas_agua` | `--etapa silver` / `gold` | [PoC 003](poc-003-agua.md) |
+| 004 | `python -m territorio_vivo.cobertura_terra` | `--etapa silver` / `gold` | [PoC 004](poc-004-cobertura-terra.md) |
 
 A publicação é atômica **por arquivo**. Não há transação entre arquivos nem bloqueio contra execuções simultâneas.
 

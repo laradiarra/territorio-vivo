@@ -50,3 +50,13 @@ MAPBIOMAS_AGUA_RAW_PATH = (
 )
 MAPBIOMAS_AGUA_SILVER_PATH = SILVER_DIR / "mapbiomas" / "superficie_agua_anual_ti.parquet"
 AGUA_GOLD_DIR = GOLD_DIR / "agua"
+
+# Fonte: MapBiomas Cobertura e Uso da Terra - Coleção 11 (PoC 004)
+MAPBIOMAS_COBERTURA_DIR = RAW_DIR / "mapbiomas" / "cobertura"
+# Recorte local da TI Alto Turiaçu; `{ano}` é substituído pelo ano analisado.
+MAPBIOMAS_COBERTURA_RASTER = "alto_turiacu_cobertura_{ano}.tif"
+MAPBIOMAS_LEGENDA_PATH = (
+    MAPBIOMAS_COBERTURA_DIR / "legend_code_mapbiomas_brazil_collection_11.csv"
+)
+COBERTURA_SILVER_DIR = SILVER_DIR / "cobertura_terra"
+COBERTURA_GOLD_DIR = GOLD_DIR / "cobertura_terra"

@@ -54,6 +54,23 @@ ROTULOS = {
     "area_agua_2025_km2": "Superfície em 2025 (km²)",
     "pct_area_com_agua_2025": "Área da TI com água em 2025 (%)",
     "status_mapbiomas": "Registro MapBiomas",
+    "colecao": "Coleção",
+    "ano_inicial": "Ano inicial",
+    "ano_final": "Ano final",
+    "buffer_m": "Entorno (m)",
+    "zona": "Zona",
+    "nome_classe": "Classe",
+    "nome_origem": "Classe de origem",
+    "nome_destino": "Classe de destino",
+    "area_ha": "Área (ha)",
+    "percentual_zona_mapeada": "Parcela da zona (%)",
+    "status_observacao": "Situação da observação",
+    "area_rasterizada_ha": "Área rasterizada (ha)",
+    "area_analisada_ha": "Área analisada (ha)",
+    "area_sem_dados_ha": "Área sem dados (ha)",
+    "area_alterada_ha": "Área alterada (ha)",
+    "area_classe_mantida_ha": "Área com classe mantida (ha)",
+    "percentual_area_alterada": "Área com classe alterada (%)",
 }
 
 SITUACOES = {
@@ -61,6 +78,9 @@ SITUACOES = {
     "SEM_DRENAGEM_MAPEADA": "Sem drenagem mapeada",
     "COM_REGISTRO": "Com registro",
     "SEM_REGISTRO": "Sem registro",
+    "OBSERVADA": "Observada",
+    "AUSENTE_NA_ZONA": "Ausente na zona",
+    "SEM_DADOS": "Sem dados",
 }
 
 
@@ -80,7 +100,7 @@ def formatar(valor, casas: int = 1, unidade: str = "", ausente: str = SEM_DADO) 
 def preparar(tabela: pd.DataFrame, colunas: list[str]) -> pd.DataFrame:
     """Seleciona colunas, traduz valores de situação e aplica rótulos (exibição e CSV)."""
     saida = tabela[colunas].copy()
-    for coluna in ("status_hidrografia", "status_mapbiomas"):
+    for coluna in ("status_hidrografia", "status_mapbiomas", "status_observacao"):
         if coluna in saida:
             saida[coluna] = saida[coluna].map(SITUACOES).fillna(saida[coluna])
     return saida.rename(columns=ROTULOS)
@@ -154,7 +174,7 @@ def escala_divergente(negativo, neutro, positivo, rotulos: tuple[str, str, str])
     )
 
 
-def _eixo() -> alt.Axis:
+def eixo_numerico() -> alt.Axis:
     """Eixo numérico em pt-BR: o formato padrão do Vega escreve 12,000."""
     troca = "replace(replace(replace(format(datum.value, ',~f'), /,/g, 'X'), '.', ','), /X/g, '.')"
     return alt.Axis(labelExpr=troca)
@@ -164,7 +184,7 @@ def grafico_anual(dados: pd.DataFrame, y: str, titulo: str, cor: str | None = No
     """Série por ano; o ano é categórico para não receber separador de milhar."""
     codificacao = {
         "x": alt.X(field="ano", type="ordinal", title="Ano"),
-        "y": alt.Y(field=y, type="quantitative", title=titulo, axis=_eixo()),
+        "y": alt.Y(field=y, type="quantitative", title=titulo, axis=eixo_numerico()),
     }
     if cor:
         codificacao["color"] = alt.Color(
@@ -184,7 +204,7 @@ def grafico_barras(
     """Barras horizontais; `ordem=None` preserva a ordem das linhas."""
     st.altair_chart(
         alt.Chart(dados[[categoria, valor]]).mark_bar().encode(
-            x=alt.X(field=valor, type="quantitative", title=titulo, axis=_eixo()),
+            x=alt.X(field=valor, type="quantitative", title=titulo, axis=eixo_numerico()),
             y=alt.Y(field=categoria, type="nominal", sort=ordem, title=None, axis=alt.Axis(labelLimit=320)),
         ),
         width="stretch",

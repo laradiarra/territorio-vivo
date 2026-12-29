@@ -46,6 +46,20 @@ Cerca de 75% dos trechos não têm nome na fonte. As demais limitações estão 
 Referência oficial consultada em 27/12/2026:
 - [Base Hidrográfica Ottocodificada Multiescalas 6 (BHO 6)](https://metadados.snirh.gov.br/geonetwork/srv/api/records/32e309da-a8c1-443f-90ac-0cd79ce6a33d)
 
+## Fonte implementada — PoC 004: cobertura e uso da terra
+
+| Campo | Registro |
+|---|---|
+| Instituição | Projeto MapBiomas |
+| Acesso | Exportação manual no Google Earth Engine; [procedimento](poc-004-cobertura-terra.md#aquisição-dos-rasters-no-google-earth-engine) |
+| Asset e bandas | `projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_coverage_v3`; `classification_2000` e `classification_2025` |
+| Formato utilizado | GeoTIFF int16, banda única, LZW, NoData −9999; legenda CSV |
+| CRS observado | WGS 84 — EPSG:4326 |
+| Versão | Coleção 11; anos 2000 e 2025; recorte da TI Alto Turiaçu e entorno |
+| Licença e atribuição | CC BY 4.0, mediante referência ao Projeto MapBiomas ([downloads](https://brasil.mapbiomas.org/downloads/), consulta de 29/12/2026) |
+| SHA-256 | Registrado no manifesto e nos relatórios de execução |
+| Status | PoC implementada e validada localmente |
+
 ## Fonte implementada — PoC 003: superfície de água
 
 | Campo | Registro |

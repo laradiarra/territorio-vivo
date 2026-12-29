@@ -6,7 +6,7 @@ Plataforma de dados geoespaciais em desenvolvimento para monitorar transformaç�
 
 ## Estado atual
 
-O projeto tem três incrementos técnicos. A **PoC 001** prepara uma camada territorial de terras indígenas da Funai. A **PoC 002** processa a hidrografia da ANA e cruza os trechos com os polígonos das terras indígenas. A **PoC 003** acrescenta a série histórica de superfície de água do MapBiomas.
+O projeto tem quatro incrementos técnicos. A **PoC 001** prepara uma camada territorial de terras indígenas da Funai. A **PoC 002** processa a hidrografia da ANA e cruza os trechos com os polígonos das terras indígenas. A **PoC 003** acrescenta a série histórica de superfície de água do MapBiomas. A **PoC 004** analisa as mudanças de cobertura da terra em uma TI e no seu entorno.
 
 ### PoC 001 — terras indígenas
 
@@ -61,9 +61,22 @@ A PoC 003 transforma a planilha do MapBiomas Água (Coleção 5) em uma série a
 
 “Sem registro” é diferente de superfície igual a zero. Totais somam TIs que podem se sobrepor. Veja a [documentação da PoC 003](docs/poc-003-agua.md).
 
+### PoC 004 — uso e cobertura da terra
+
+A PoC 004 cruza dois rasters do MapBiomas (Coleção 11, 2000 e 2025) com o limite de uma TI e um entorno de 10 km, e mede as transições entre classes. O incremento inicial cobre a TI Alto Turiaçu.
+
+| Medida | Interior | Entorno |
+|---|---:|---:|
+| Área analisada (ha) | 529.411,84 | 338.071,10 |
+| Área com classe alterada (ha) | 15.141,59 | 84.563,14 |
+| Percentual com classe alterada | 2,86% | 25,01% |
+| Formação Florestal → Pastagem (ha) | 8.733,18 | 53.179,01 |
+
+“Classe mantida” não significa área preservada. Na versão territorial analisada, uma verificação pontual encontrou cerca de 27% do entorno sobre outras TIs (valor não calculado pelo pipeline). Veja a [documentação da PoC 004](docs/poc-004-cobertura-terra.md).
+
 ### Testes e arquitetura
 
-Na verificação local após a consolidação das três PoCs (Windows), **222 testes passaram e 5 foram pulados** por restrições para criação de links simbólicos. Os três contratos de importação foram mantidos. A CI está configurada para Linux e Windows.
+Na verificação local após a PoC 004 (Windows, Python 3.15), **268 testes passaram e 5 foram pulados** por restrições para criação de links simbólicos. Os quatro contratos de importação foram mantidos. A CI está configurada para Linux e Windows.
 
 A arquitetura da PoC 001:
 
@@ -91,7 +104,7 @@ flowchart LR
     E --> F[Dashboard e CSV]
 ```
 
-A orquestração da PoC 001 fica em `src/territorio_vivo/pipeline.py`; as PoCs 002 e 003 são executadas pelos pacotes `hidrografia/` e `mapbiomas_agua/`, independentes entre si. Consulte a [arquitetura](docs/arquitetura.md), a [documentação da PoC 002](docs/poc-002-hidrografia.md) e a [decisão de armazenamento Silver](docs/decisoes/001-armazenamento-silver.md).
+A orquestração da PoC 001 fica em `src/territorio_vivo/pipeline.py`; as PoCs 002 a 004 são executadas pelos pacotes `hidrografia/`, `mapbiomas_agua/` e `cobertura_terra/`, independentes entre si. Consulte a [arquitetura](docs/arquitetura.md), a [documentação da PoC 002](docs/poc-002-hidrografia.md) e a [decisão de armazenamento Silver](docs/decisoes/001-armazenamento-silver.md).
 
 ## Como executar
 
@@ -174,6 +187,21 @@ Saídas principais:
 
 Cada etapa também pode ser executada isoladamente com `--etapa silver` ou `--etapa gold`.
 
+### Executar a PoC 004
+
+Coloque em `data/raw/mapbiomas/cobertura/` os recortes `alto_turiacu_cobertura_2000.tif` e `alto_turiacu_cobertura_2025.tif` (Coleção 11) e a legenda `legend_code_mapbiomas_brazil_collection_11.csv`. Depois de executar a PoC 001:
+
+```powershell
+python -m territorio_vivo.cobertura_terra
+```
+
+Saídas, na subpasta `ti_1501_2000_2025_buffer_10000m`:
+
+- `data/silver/cobertura_terra/`: dimensão de classes, manifesto dos rasters e relatório de qualidade.
+- `data/gold/cobertura_terra/`: cobertura anual, variações, transições, indicadores, GeoTIFF de mudanças e relatório de execução.
+
+Use `--etapa silver` ou `--etapa gold` para uma etapa isolada. Território, anos, rasters e buffer são parametrizáveis (`--help`).
+
 ### Abrir a dashboard
 
 ```powershell
@@ -185,6 +213,7 @@ Abra o endereço indicado no terminal, normalmente `http://localhost:8501`. A da
 - **Panorama nacional:** drenagem e superfície de água, com mapa da variação histórica.
 - **Terra indígena:** indicadores, mapa, nomes e trechos da TI selecionada, além da sua série anual de água.
 - **Comparação entre TIs:** um único seletor de até oito territórios para drenagem e água.
+- **Uso e cobertura da terra:** interior e entorno, composição, transições, mapa das mudanças e CSV (PoC 004).
 - **Qualidade e método:** cobertura e limitações das fontes.
 - **Exportação:** CSV das tabelas exibidas.
 
@@ -210,6 +239,7 @@ A PoC 001 prepara uma primeira fonte territorial; a PoC 002 acrescenta hidrograf
 | PoC 001 | Fonte Funai, qualidade e Silver GeoParquet | Implementada |
 | PoC 002 | BHO6, cruzamento por TI, indicadores e dashboard | Implementada |
 | PoC 003 | MapBiomas Água, série 1985–2025 e indicadores por TI | Implementada |
+| PoC 004 | MapBiomas cobertura e uso, transições por TI e entorno | Implementada (TI Alto Turiaçu) |
 | Próximo | Novas fontes públicas e cruzamentos territoriais | Planejado |
 | Futuro | Novos indicadores multitemporais e atualização incremental | Planejado |
 | Futuro | Persistência PostGIS e novas interfaces de consulta | Planejado |
@@ -231,6 +261,7 @@ territorio-vivo/
 │   ├── storage/
 │   ├── hidrografia/         # Pipeline ANA BHO6 por TI
 │   ├── mapbiomas_agua/      # Pipeline MapBiomas Água por TI
+│   ├── cobertura_terra/     # Pipeline MapBiomas cobertura e uso
 │   ├── config.py
 │   └── pipeline.py
 └── tests/
@@ -243,6 +274,7 @@ territorio-vivo/
 - [Arquitetura](docs/arquitetura.md)
 - [PoC 002: hidrografia das terras indígenas](docs/poc-002-hidrografia.md)
 - [PoC 003: superfície de água](docs/poc-003-agua.md)
+- [PoC 004: uso e cobertura da terra](docs/poc-004-cobertura-terra.md)
 - [Dashboard](dashboards/README.md)
 - [Segurança e riscos residuais](docs/seguranca.md)
 - [ADR 001: GeoParquet para a camada Silver](docs/decisoes/001-armazenamento-silver.md)
