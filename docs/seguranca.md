@@ -1,10 +1,10 @@
 # Segurança — Território Vivo
 
-**Última revisão:** 27/12/2026 · **Escopo:** pipelines locais das PoCs 001 e 002 e dashboard
+**Última revisão:** 29/12/2026 · **Escopo:** pipelines das PoCs 001 a 005 e dashboard
 
-> A PoC 003 (28/12/2026) ainda não passou por auditoria de segurança. Ela lê uma planilha `.xlsm` com `openpyxl`, que não executa macros, e reutiliza a proteção de caminhos da PoC 002. As dependências `openpyxl` e `numpy` passaram a ser declaradas; repita o `pip-audit`.
+A revisão de 29/12/2026 executou o `bandit` sobre `src/`, `dashboards/` e `validate_quality.py` (nenhum apontamento), o `pip-audit` no ambiente local e em um ambiente limpo com Python 3.12 (somente o R5), uma busca por credenciais e caminhos pessoais e uma revisão por leitura do tratamento dos arquivos externos. Não houve teste de ataque ou corrupção sobre `.xlsm`, GeoTIFF ou a base de alertas.
 
-> A PoC 004 (29/12/2026) também não passou por auditoria. Ela confere a assinatura TIFF antes de acionar o GDAL, restrito ao driver GTiff, e reutiliza a proteção de caminhos. A dependência `rasterio` (que traz o GDAL) passou a ser declarada; repita o `pip-audit`. A dashboard passou a ler o GeoTIFF Gold (com a mesma conferência de assinatura) e a gerar a imagem do mapa com Pillow, sujeito ao R5; a imagem é criada localmente, sem abrir imagens de terceiros.
+Proteções das PoCs 003 a 005: a planilha é lida com `openpyxl`, que não executa macros; rasters e Shapefile têm a assinatura conferida antes de acionar o GDAL; todas reutilizam a proteção de caminhos. As fontes da PoC 005 têm SHA-256 registrado e reconferido antes da publicação. Legendas em HTML escapam os textos e os tooltips dos mapas são texto puro.
 
 ## Contexto de ameaça
 
@@ -14,7 +14,7 @@ Streamlit é um serviço web sem autenticação, destinado ao uso local (ver R8)
 argumento incorreto na linha de comando.
 
 Os testes de ataque e de corrupção descritos abaixo foram feitos na PoC 001. Na
-PoC 002, a revisão de 27/12/2026 foi apenas por leitura do código.
+PoC 002, a revisão de 27/12/2026 foi apenas por leitura do código; nas PoCs 003 a 005, por leitura, análise estática e testes das recusas de formato.
 
 ## Vulnerabilidades corrigidas
 
@@ -62,6 +62,18 @@ que outros perfis reutilizem o gate com suas próprias regras.
 **Limite:** sem `required_rules`, o gate não verifica se o relatório está
 completo. Cada novo perfil deve declarar suas regras.
 
+### V3 — Outro formato disfarçado de GeoPackage (antigo R9)
+
+**Risco:** a PoC 002 conferia o driver só depois que o GDAL abria o arquivo.
+
+**Correção:** a assinatura SQLite é conferida antes de qualquer acesso pelo GDAL; há teste com um VRT renomeado para `.gpkg`. Vale o mesmo limite de V1.
+
+### V4 — Fórmulas em CSV exportado
+
+**Risco:** um nome vindo de uma fonte adulterada, começando com `=`, `+`, `-` ou `@`, seria interpretado como fórmula por um editor de planilhas.
+
+**Correção:** os CSV da dashboard prefixam esses textos com apóstrofo; números não mudam. Os Parquet e JSON não são alterados.
+
 ## Riscos residuais
 
 | Risco | Evidência | Por que não corrigir agora | Quando revisar |
@@ -73,7 +85,8 @@ completo. Cada novo perfil deve declarar suas regras.
 | R6 — Troca do arquivo entre a verificação e a leitura | Identificado por análise do código, sem teste. | Exige outro processo com escrita na pasta local durante a execução. | Se a entrada passar a vir de pasta compartilhada ou de terceiros. |
 | R7 — Versões de dependências não fixadas | O `pyproject.toml` usa faixas; a CI pode instalar versões diferentes das auditadas. | As faixas facilitam a manutenção da PoC. | Antes de uso em produção ou de publicar um pacote. |
 | R8 — Dashboard acessível pela rede local | Por padrão, o Streamlit escuta em todas as interfaces de rede, e a dashboard não tem autenticação. Os dados são públicos. | O uso previsto é local. Para restringir ao próprio computador, inicie com `--server.address localhost`. | Antes de hospedar a dashboard ou incluir dados não públicos. |
-| R9 — Outro formato disfarçado de GeoPackage | Identificado por análise do código, sem teste. A PoC 002 confere o driver só depois que o GDAL abre o arquivo; falta a verificação prévia de assinatura aplicada ao Shapefile em V1. | O arquivo é baixado manualmente do catálogo oficial da ANA. | Antes de processar GeoPackages de terceiros ou automatizar o download. |
+| R10 — XML malicioso na planilha `.xlsm` | Identificado por análise: o projeto não instala `defusedxml`, que o `openpyxl` recomenda contra expansão de entidades. Sem teste. | A planilha é baixada manualmente do MapBiomas; o efeito seria esgotar memória. | Antes de aceitar planilhas de terceiros. |
+| R11 — Publicação incompleta ou concorrente | A troca é atômica por arquivo, sem bloqueio entre execuções. | Os hashes do relatório permitem detectar a mistura na dashboard ([ADR 002](decisoes/002-publicacao-e-rastreabilidade.md)). | Antes de agendar execuções. |
 
 ### Pillow (CVE-2026-137940)
 
@@ -93,8 +106,8 @@ completo. Cada novo perfil deve declarar suas regras.
   registros. Não busca falhas de memória no GDAL.
 - Os testes locais foram feitos no Windows. O teste com link simbólico é pulado
   quando o sistema não permite criá-lo.
-- Não foram avaliados arquivos muito grandes, execuções simultâneas nem as
-  configurações do repositório no GitHub.
+- Não foram avaliadas execuções simultâneas, o histórico de execuções da CI nem
+  as configurações do repositório no GitHub. A CI não executa `bandit` nem `pip-audit`.
 - O SHA-256 registrado mostra que o ZIP não mudou desde a análise; não
   comprova sua origem.
 

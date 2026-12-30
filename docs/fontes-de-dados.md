@@ -2,6 +2,8 @@
 
 Cada fonte só entra no projeto depois de verificados: forma de acesso, formato, frequência de atualização e licença de uso. Esta tabela é atualizada a cada verificação.
 
+A tabela abaixo lista as **candidatas** da visão original. As fontes efetivamente usadas pelas PoCs estão descritas nas seções seguintes e na documentação de cada PoC.
+
 | Fonte | Dado | Versão prevista | Acesso e formato | Licença | Status |
 |---|---|---|---|---|---|
 | INPE — PRODES Cerrado | Desmatamento anual | v0.1 ou v0.2 | A verificar | A verificar | Candidata |
@@ -45,6 +47,21 @@ Cerca de 75% dos trechos não têm nome na fonte. As demais limitações estão 
 
 Referência oficial consultada em 27/12/2026:
 - [Base Hidrográfica Ottocodificada Multiescalas 6 (BHO 6)](https://metadados.snirh.gov.br/geonetwork/srv/api/records/32e309da-a8c1-443f-90ac-0cd79ce6a33d)
+
+## Fonte implementada — PoC 005: alertas de desmatamento
+
+| Campo | Registro |
+|---|---|
+| Instituição | Projeto MapBiomas — MapBiomas Alerta |
+| Acesso | [Plataforma MapBiomas Alerta](https://alerta.mapbiomas.org/); download manual |
+| Formato utilizado | Shapefile (`.shp` de 844 MB) e dicionário `colunas.csv` |
+| CRS observado | SIRGAS 2000 — EPSG:4674; codificação UTF-8 |
+| Versão | Exportação de 19/12/2026 às 12:07 (carimbo no nome do arquivo); 552.459 feições; detecções de 2019 a setembro de 2026 |
+| Licença e atribuição | CC BY 4.0, com citação no formato dos [termos de uso](https://alerta.mapbiomas.org/termos-de-uso/) (consulta de 29/12/2026) |
+| SHA-256 | Registrado em cada relatório de execução |
+| Status | PoC implementada e validada localmente |
+
+Limitações da fonte na [documentação da PoC 005](poc-005-alertas.md#limitações-de-interpretação).
 
 ## Fonte implementada — PoC 004: cobertura e uso da terra
 

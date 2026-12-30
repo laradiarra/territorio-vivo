@@ -13,8 +13,8 @@ dependencies = [
     "geopandas>=1.0,<2",
     "pandas>=2.2,<4",
     "pyogrio>=0.10,<1",
-    "pyproj>=3.6,<4",
-    "shapely>=2,<3",
+    "pyproj>=3.6.1,<4",
+    "shapely>=2.0.2,<3",
     "pyarrow>=16",
     "numpy>=1.26,<3",
     "openpyxl>=3.1,<4",
@@ -38,6 +38,7 @@ dashboard = [
 
 notebook = [
     "ipykernel>=6",
+    "nbconvert>=7",
     "matplotlib>=3.8",
 ]
 
@@ -79,6 +80,7 @@ modules = [
     "territorio_vivo.hidrografia",
     "territorio_vivo.mapbiomas_agua",
     "territorio_vivo.cobertura_terra",
+    "territorio_vivo.alertas_desmatamento",
 ]
 
 [[tool.importlinter.contracts]]
@@ -96,6 +98,7 @@ forbidden_modules = [
     "territorio_vivo.hidrografia",
     "territorio_vivo.mapbiomas_agua",
     "territorio_vivo.cobertura_terra",
+    "territorio_vivo.alertas_desmatamento",
 ]
 
 [[tool.importlinter.contracts]]
@@ -108,5 +111,17 @@ layers = [
     "gold",
     "silver",
     "raster",
+    "contrato",
+]
+
+[[tool.importlinter.contracts]]
+name = "Camadas internas da PoC 005"
+type = "layers"
+containers = ["territorio_vivo.alertas_desmatamento"]
+layers = [
+    "__main__",
+    "pipeline",
+    "gold",
+    "silver",
     "contrato",
 ]

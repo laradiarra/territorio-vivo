@@ -72,6 +72,11 @@ def _run(project):
     return app
 
 
+def _graficos(app):
+    # Até o Streamlit 1.54 o AppTest nomeava o elemento como arrow_vega_lite_chart.
+    return app.get("vega_lite_chart") or app.get("arrow_vega_lite_chart")
+
+
 def _deck(app):
     def invalid(token):
         raise AssertionError(f"JSON inválido para o navegador: {token}")
@@ -122,7 +127,7 @@ def test_comparacao_nao_empilha_tis_homonimas(project):
     app = _run(project)
     app.multiselect[0].set_value(app.multiselect[0].options[:2]).run()
     assert not app.exception
-    chart = app.get("vega_lite_chart")[0].proto
+    chart = _graficos(app)[0].proto
     encoding = json.loads(chart.spec)["encoding"]
     assert encoding["x"]["field"] == "extensao_km"
     assert encoding["x"]["title"] == "Extensão mapeada (km)"

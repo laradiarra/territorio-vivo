@@ -28,6 +28,7 @@ htmlcov/
 data/raw/
 data/silver/
 data/gold/
+data/interim/
 
 # Arquivos do sistema operacional
 .DS_Store

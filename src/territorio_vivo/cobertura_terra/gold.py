@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from territorio_vivo.processing.zonas import carregar_territorio, sobreposicao_outras_tis
 from territorio_vivo.quality.errors import QualityError
 
 from . import raster
@@ -27,7 +28,7 @@ from .contrato import (
     VARIACAO_FILE,
     ZONAS,
 )
-from .silver import carregar_territorio, qualidade_area
+from .silver import qualidade_area
 
 logger = logging.getLogger(__name__)
 
@@ -284,6 +285,11 @@ def construir(
         },
     )
 
+    # Medida geométrica sobre os limites, independente da grade do raster.
+    sobreposicao, _ = sobreposicao_outras_tis(
+        ti_path, codigo_ti, area.total.difference(area.territorio), grade.crs
+    )
+
     resumo = indicadores.set_index("zona")
     legenda = dim.set_index("classe_id")
     return {
@@ -300,6 +306,7 @@ def construir(
         ],
         "buffer_m": buffer_m,
         "crs_metrico": area.crs_metrico,
+        "sobreposicao_entorno": sobreposicao,
         "indicadores": {
             zona: {
                 coluna: None if pd.isna(resumo.at[zona, coluna]) else float(resumo.at[zona, coluna])

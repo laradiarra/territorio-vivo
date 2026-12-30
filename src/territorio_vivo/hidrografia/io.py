@@ -1,4 +1,4 @@
-"""Metadados GeoParquet da hidrografia e infraestrutura de publicação utilizada."""
+"""Metadados GeoParquet da hidrografia."""
 
 from __future__ import annotations
 
@@ -6,11 +6,6 @@ import json
 from collections.abc import Iterable
 
 from pyproj import CRS
-
-from territorio_vivo.quality.errors import QualityError
-from territorio_vivo.storage.publish import atomic_path, check_paths
-
-__all__ = ["QualityError", "atomic_path", "check_paths", "geo_metadata"]
 
 
 def geo_metadata(

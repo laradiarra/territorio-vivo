@@ -190,7 +190,7 @@ Recorte de 3.805 × 3.401 pixels, em um computador Windows local: Silver cerca d
 
 ## Limitações
 
-- **O entorno não é uma área "fora de proteção".** Na versão territorial analisada (base da Funai de dezembro de 2026, [fontes de dados](fontes-de-dados.md)), uma verificação pontual encontrou cerca de 27% do entorno de 10 km da TI 1501 sobre as TIs Alto Rio Guamá e Awá. O pipeline e a dashboard **não calculam** essa sobreposição: o valor não acompanha mudanças nos limites, no buffer ou no território. A comparação interior × entorno não isola o efeito da demarcação.
+- **O entorno não é uma área "fora de proteção".** A Gold mede, a cada execução, quanto dele está sobre outras TIs e grava o resultado em `sobreposicao_entorno` no relatório (partes menores que 1 ha por TI são ignoradas como ruído de digitalização). No caso piloto são 27,1% (91.554 ha), sobre Alto Rio Guamá e Awá. A comparação interior × entorno não isola o efeito da demarcação.
 - **Dois anos apenas.** "Classe mantida" não significa área preservada: mudanças intermediárias e revertidas não aparecem, e degradação sem troca de classe também não.
 - **Erro de classificação.** Parte das transições pode ser ruído do mapeamento; não há validação de campo nem filtro temporal. Classes pequenas são as mais sensíveis.
 - **Buffer experimental.** 10 km não é uma faixa legal; o resultado depende da largura escolhida.

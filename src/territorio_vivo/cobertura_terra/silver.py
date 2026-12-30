@@ -9,12 +9,11 @@ import logging
 import re
 from pathlib import Path
 
-import geopandas as gpd
 import numpy as np
 import pandas as pd
 
+from territorio_vivo.processing.zonas import carregar_territorio
 from territorio_vivo.quality.errors import QualityError
-from territorio_vivo.storage.geoparquet import read_geoparquet
 from territorio_vivo.storage.lineage import write_json
 
 from . import raster
@@ -34,25 +33,6 @@ _COLUNAS_LEGENDA = {
     "class_name_en": "nome_classe_en",
     "hex_code": "cor",
 }
-
-
-def carregar_territorio(ti_path: Path, codigo_ti: str) -> gpd.GeoDataFrame:
-    """Seleciona exatamente um território da Silver territorial pelo código."""
-    tis = read_geoparquet(ti_path)
-    faltantes = {"codigo_ti", "nome_ti", "geometry"} - set(tis.columns)
-    if faltantes:
-        raise QualityError(f"Silver territorial sem as colunas: {sorted(faltantes)}")
-    selecao = tis.loc[tis["codigo_ti"].astype("string") == codigo_ti]
-    if len(selecao) != 1:
-        raise QualityError(
-            f"Esperado um território com código {codigo_ti}, encontrados {len(selecao)}"
-        )
-    geometria = selecao.geometry.iloc[0]
-    if selecao.crs is None:
-        raise QualityError("Silver territorial sem CRS")
-    if geometria is None or geometria.is_empty or not geometria.is_valid:
-        raise QualityError(f"Geometria ausente, vazia ou inválida na TI {codigo_ti}")
-    return selecao
 
 
 def ler_legenda(path: Path) -> pd.DataFrame:

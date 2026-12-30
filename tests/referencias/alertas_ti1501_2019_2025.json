@@ -1,0 +1,72 @@
+{
+  "origem": "notebooks/06_exploracao_alertas_desmatamento.ipynb",
+  "sha256_shp": "39f6a54e490e5f54cd7aa5e2397a63d66bfadfe2ca7b1540a68f1794ce89b775",
+  "parametros": {
+    "codigo_ti": "1501",
+    "ano_inicial": 2019,
+    "ano_final": 2025,
+    "distancia_km": 10
+  },
+  "tolerancia_ha": 0.05,
+  "contagens": {
+    "feicoes_nacionais": 552459,
+    "candidatos_espaciais": 268,
+    "candidatos_no_periodo": 260,
+    "alertas_distintos": 168,
+    "intersecoes": 169
+  },
+  "indicadores": {
+    "interior": {
+      "quantidade_alertas": 56,
+      "area_somada_ha": 198.73,
+      "area_sem_sobreposicao_ha": 198.72
+    },
+    "entorno": {
+      "quantidade_alertas": 113,
+      "area_somada_ha": 705.42,
+      "area_sem_sobreposicao_ha": 705.39
+    }
+  },
+  "serie": {
+    "interior": {
+      "quantidade_alertas": [
+        22,
+        15,
+        2,
+        6,
+        6,
+        2,
+        3
+      ],
+      "area_somada_ha": [
+        48.79,
+        60.4,
+        11.03,
+        15.79,
+        17.79,
+        10.92,
+        34.01
+      ]
+    },
+    "entorno": {
+      "quantidade_alertas": [
+        30,
+        27,
+        7,
+        17,
+        19,
+        8,
+        5
+      ],
+      "area_somada_ha": [
+        129.54,
+        114.02,
+        101.56,
+        106.44,
+        103.86,
+        76.14,
+        73.87
+      ]
+    }
+  }
+}

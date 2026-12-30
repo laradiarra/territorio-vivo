@@ -1,6 +1,6 @@
-# Dashboard local de água, hidrografia e cobertura da terra
+# Dashboard local de água, hidrografia, cobertura da terra e alertas
 
-A dashboard permite explorar a drenagem da ANA BHO6, a superfície de água do MapBiomas e as mudanças de cobertura da terra nas Terras Indígenas da Funai. Ela lê os arquivos das PoCs 002, 003 e 004 e a Silver territorial da PoC 001; abrir ou atualizar a dashboard não reexecuta o pipeline.
+A dashboard permite explorar a drenagem da ANA BHO6, a superfície de água do MapBiomas as mudanças de cobertura da terra e os alertas de desmatamento nas Terras Indígenas da Funai. Ela lê os arquivos das PoCs 002 a 005 e a Silver territorial da PoC 001; abrir ou atualizar a dashboard não reexecuta o pipeline.
 
 ## Requisitos e execução
 
@@ -46,6 +46,12 @@ Opcionais, para a aba de cobertura da terra (`python -m territorio_vivo.cobertur
 data/gold/cobertura_terra/<análise>/   # tabelas, GeoTIFF e relatório de execução
 ```
 
+Opcionais, para a aba de alertas (`python -m territorio_vivo.alertas_desmatamento`), uma subpasta por análise:
+
+```text
+data/gold/alertas/<análise>/            # tabelas, geometrias e relatório de execução
+```
+
 Gold gerada antes da inclusão de `colecao` e `classes` no relatório precisa ser refeita com `--etapa gold`.
 
 Se os produtos Gold ainda não existem ou precisam refletir outra versão da fonte, execute o pipeline:
@@ -74,14 +80,24 @@ A terra indígena escolhida na barra lateral define apenas a aba **Terra indíge
 A aba é independente da barra lateral: a análise é escolhida na própria aba. Ela mostra identificação, indicadores de interior e entorno, composição por classe (cores da legenda oficial), variações absolutas, matriz e ranking de transições, mapa das mudanças e o CSV dos indicadores.
 
 - **Nada é recalculado.** Áreas e percentuais vêm da Gold; a interface apenas filtra, ordena, rearranja e formata.
-- **Entorno.** Pode incluir outras TIs. Na análise da TI 1501 com 10 km, a tela informa a sobreposição aproximada de 27% com Alto Rio Guamá e Awá. É o resultado de uma verificação pontual sobre a base da Funai de dezembro de 2026, fixo na interface: não é calculado dinamicamente nem se atualiza se os limites mudarem.
+- **Entorno.** A tela informa a sobreposição com outras TIs medida pela Gold da própria análise. Análises geradas antes desse cálculo pedem a reexecução do pipeline.
 - **Mapa.** O GeoTIFF é reduzido em memória para até 1.600 pixels de lado (vizinho mais próximo) e enviado como imagem PNG. Manchas pequenas podem não aparecer. O arquivo analítico não é alterado. A imagem é esticada entre os limites geográficos, o que é adequado a recortes pequenos como este, próximo ao equador.
 
 Há TIs homônimas na base; por isso os gráficos identificam cada uma por código e nome.
 
+Textos que começam com `=`, `+`, `-` ou `@` saem precedidos de apóstrofo, para não serem executados como fórmula.
+
 Os CSV usam UTF-8 com BOM, vírgula como separador, ponto decimal e os mesmos rótulos das tabelas. No Excel em português, importe-os por **Dados > De Texto/CSV**, com os códigos como texto.
 
 Na tela, números seguem o padrão brasileiro. A tabela de trechos usa o formato do navegador.
+
+## Alertas de desmatamento
+
+A aba também é independente da barra lateral. Mostra território, período, entorno e data da exportação; alertas distintos, interseções e alertas nas duas zonas; comparação absoluta e proporcional; série anual de quantidade e área; vetores de pressão; mapa com filtros de ano e zona (o tooltip traz código, datas, vetor e área intersectada) e quatro CSV. Os filtros do mapa não alteram os indicadores. Nada é recalculado na interface. Metodologia e ressalvas na [documentação da PoC 005](../docs/poc-005-alertas.md).
+
+## Disponibilidade e consistência
+
+Sem a Gold da hidrografia, as abas que dependem dela mostram como gerá-la e as de cobertura e alertas continuam funcionando. Nas quatro análises, a tela avisa quando os arquivos não correspondem aos hashes do relatório (publicação incompleta); em cobertura e alertas, também quando o limite territorial mudou depois da análise.
 
 ## Organização do código
 
@@ -91,6 +107,7 @@ Na tela, números seguem o padrão brasileiro. A tabela de trechos usa o formato
 | `painel_hidrografia.py` | Visões da drenagem. |
 | `painel_agua.py` e `mapa_agua.py` | Visões e mapa da superfície de água. |
 | `painel_cobertura.py` e `mapa_cobertura.py` | Visões e mapa da cobertura da terra. |
+| `painel_alertas.py` e `mapa_alertas.py` | Visões e mapa dos alertas. |
 | `ui_comum.py` | Formatação, rótulos, gráficos, enquadramento e legendas. |
 
 Depois de alterar um módulo de painel, reinicie o Streamlit.
@@ -119,7 +136,7 @@ Na revisão da PoC 002, a TI com mais trechos (22.681) enviava 7,3 MB ao mapa e 
 ## Testes
 
 ```powershell
-python -m pytest -q -W error tests/test_dashboard_hidrografia.py tests/test_dashboard_cobertura.py
+python -m pytest -q -W error tests/test_dashboard_hidrografia.py tests/test_dashboard_cobertura.py tests/test_dashboard_alertas.py
 ```
 
 Os testes usam dados sintéticos e são pulados quando o Streamlit não está instalado.

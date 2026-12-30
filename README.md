@@ -6,7 +6,7 @@ Plataforma de dados geoespaciais em desenvolvimento para monitorar transformaç�
 
 ## Estado atual
 
-O projeto tem quatro incrementos técnicos. A **PoC 001** prepara uma camada territorial de terras indígenas da Funai. A **PoC 002** processa a hidrografia da ANA e cruza os trechos com os polígonos das terras indígenas. A **PoC 003** acrescenta a série histórica de superfície de água do MapBiomas. A **PoC 004** analisa as mudanças de cobertura da terra em uma TI e no seu entorno.
+O projeto tem cinco incrementos técnicos. A **PoC 001** prepara uma camada territorial de terras indígenas da Funai. A **PoC 002** processa a hidrografia da ANA e cruza os trechos com os polígonos das terras indígenas. A **PoC 003** acrescenta a série histórica de superfície de água do MapBiomas. A **PoC 004** analisa as mudanças de cobertura da terra em uma TI e no seu entorno. A **PoC 005** cruza os alertas de desmatamento do MapBiomas Alerta com a mesma TI e entorno, e encerra a primeira fase experimental. Essa fase passou por uma consolidação técnica em 29/12/2026 (reprodutibilidade, segurança, desempenho e consistência), sem novas funcionalidades analíticas.
 
 ### PoC 001 — terras indígenas
 
@@ -72,11 +72,23 @@ A PoC 004 cruza dois rasters do MapBiomas (Coleção 11, 2000 e 2025) com o limi
 | Percentual com classe alterada | 2,86% | 25,01% |
 | Formação Florestal → Pastagem (ha) | 8.733,18 | 53.179,01 |
 
-“Classe mantida” não significa área preservada. Na versão territorial analisada, uma verificação pontual encontrou cerca de 27% do entorno sobre outras TIs (valor não calculado pelo pipeline). Veja a [documentação da PoC 004](docs/poc-004-cobertura-terra.md).
+“Classe mantida” não significa área preservada. Na versão territorial analisada, 27,1% do entorno está sobre as TIs Alto Rio Guamá e Awá (calculado pela Gold a cada execução). Veja a [documentação da PoC 004](docs/poc-004-cobertura-terra.md).
+
+### PoC 005 — alertas de desmatamento
+
+A PoC 005 extrai da base nacional de alertas (552.459 feições) só o recorte pedido e calcula as interseções exatas com o interior da TI e o entorno. Caso piloto: TI Alto Turiaçu, 10 km, 2019–2025, com 168 alertas distintos.
+
+| Medida | Interior | Entorno |
+|---|---:|---:|
+| Alertas | 56 | 113 |
+| Área sem sobreposição (ha) | 198,72 | 705,39 |
+| Área da zona com alertas | 0,038% | 0,209% |
+
+Do entorno, 27,1% está sobre outras TIs, onde há 48 das 113 interseções. Alerta não comprova ilegalidade, e a ausência dele não comprova ausência de desmatamento. Veja a [documentação da PoC 005](docs/poc-005-alertas.md).
 
 ### Testes e arquitetura
 
-Na verificação local após a PoC 004 (Windows, Python 3.15), **268 testes passaram e 5 foram pulados** por restrições para criação de links simbólicos. Os quatro contratos de importação foram mantidos. A CI está configurada para Linux e Windows.
+Na verificação local de 29/12/2026 (Windows, Python 3.15), **302 testes passaram e 5 foram pulados** por restrições para criação de links simbólicos. Em uma cópia limpa, sem `data/`, com Python 3.12, foram 299 aprovados e 8 pulados, tanto com as versões mais recentes das dependências quanto com os pisos declarados. Os cinco contratos de importação foram mantidos. A CI está configurada para Linux e Windows.
 
 A arquitetura da PoC 001:
 
@@ -104,7 +116,7 @@ flowchart LR
     E --> F[Dashboard e CSV]
 ```
 
-A orquestração da PoC 001 fica em `src/territorio_vivo/pipeline.py`; as PoCs 002 a 004 são executadas pelos pacotes `hidrografia/`, `mapbiomas_agua/` e `cobertura_terra/`, independentes entre si. Consulte a [arquitetura](docs/arquitetura.md), a [documentação da PoC 002](docs/poc-002-hidrografia.md) e a [decisão de armazenamento Silver](docs/decisoes/001-armazenamento-silver.md).
+A orquestração da PoC 001 fica em `src/territorio_vivo/pipeline.py`; as PoCs 002 a 005 são executadas pelos pacotes `hidrografia/`, `mapbiomas_agua/`, `cobertura_terra/` e `alertas_desmatamento/`, independentes entre si. Consulte a [arquitetura](docs/arquitetura.md), a [documentação da PoC 002](docs/poc-002-hidrografia.md) e a [decisão de armazenamento Silver](docs/decisoes/001-armazenamento-silver.md).
 
 ## Como executar
 
@@ -202,6 +214,17 @@ Saídas, na subpasta `ti_1501_2000_2025_buffer_10000m`:
 
 Use `--etapa silver` ou `--etapa gold` para uma etapa isolada. Território, anos, rasters e buffer são parametrizáveis (`--help`).
 
+### Executar a PoC 005
+
+Coloque em `data/raw/mapbiomas/alerta/` o Shapefile `alertas_publicados_BR_20261219-1207_plataforma` (todos os componentes). Depois de executar a PoC 001:
+
+```powershell
+python -m territorio_vivo.alertas_desmatamento
+python -m territorio_vivo.alertas_desmatamento --distancia-km 5 --ano-inicial 2022 --ano-final 2025
+```
+
+As saídas ficam em `data/silver/alertas/` e `data/gold/alertas/`, em uma subpasta por análise (`ti_1501_2019_2025_buffer_10000m`). Território, período e entorno são parametrizáveis (`--help`).
+
 ### Abrir a dashboard
 
 ```powershell
@@ -214,12 +237,24 @@ Abra o endereço indicado no terminal, normalmente `http://localhost:8501`. A da
 - **Terra indígena:** indicadores, mapa, nomes e trechos da TI selecionada, além da sua série anual de água.
 - **Comparação entre TIs:** um único seletor de até oito territórios para drenagem e água.
 - **Uso e cobertura da terra:** interior e entorno, composição, transições, mapa das mudanças e CSV (PoC 004).
+- **Alertas de desmatamento:** interior e entorno, série anual, vetores de pressão, mapa dos alertas e CSV (PoC 005).
 - **Qualidade e método:** cobertura e limitações das fontes.
 - **Exportação:** CSV das tabelas exibidas.
 
-A superfície de água é opcional: sem a PoC 003, a drenagem continua disponível.
+As abas são independentes: sem a PoC 003, a drenagem continua disponível; sem a PoC 002, as abas de cobertura e de alertas continuam funcionando. Se os arquivos de uma análise não corresponderem ao relatório da execução, ou se os limites territoriais mudarem, a tela avisa.
 
 Atualizar ou reiniciar a dashboard não executa o pipeline. Para detalhes de instalação e uso, consulte o [README da dashboard](dashboards/README.md).
+
+### Notebooks
+
+Os notebooks em `notebooks/` registram a exploração que antecedeu cada pipeline e não fazem parte da execução. Todos rodam do início ao fim em um kernel limpo, com os dados locais nos caminhos acima:
+
+```powershell
+python -m pip install -e ".[dashboard,notebook]"
+python -m jupyter nbconvert --to notebook --execute notebooks/06_exploracao_alertas_desmatamento.ipynb --output-dir "$env:TEMP\notebooks"
+```
+
+Nos notebooks 01, 02, 04 e no auxiliar em `reports/side/`, algumas células haviam sido apagadas e foram reconstruídas (estão marcadas no código). As saídas gravadas neles são as da exploração original. O 02 lê a BHO6 e leva alguns minutos; o 01 grava sua saída experimental em `data/interim/notebooks/`, sem tocar na Silver do pipeline.
 
 ### Verificar software e arquitetura
 
@@ -240,7 +275,10 @@ A PoC 001 prepara uma primeira fonte territorial; a PoC 002 acrescenta hidrograf
 | PoC 002 | BHO6, cruzamento por TI, indicadores e dashboard | Implementada |
 | PoC 003 | MapBiomas Água, série 1985–2025 e indicadores por TI | Implementada |
 | PoC 004 | MapBiomas cobertura e uso, transições por TI e entorno | Implementada (TI Alto Turiaçu) |
-| Próximo | Novas fontes públicas e cruzamentos territoriais | Planejado |
+| PoC 005 | MapBiomas Alerta, alertas por TI e entorno | Implementada (TI Alto Turiaçu); encerra a primeira fase |
+| Consolidação da fase 1 | Publicação comum, sobreposição calculada, notebooks reproduzíveis, auditoria | Concluída (29/12/2026); **fase experimental encerrada** |
+| Próximo | Design e apresentação profissional da dashboard e do portfólio | Planejado |
+| Futuro | Novas fontes públicas e cruzamentos territoriais | Planejado |
 | Futuro | Novos indicadores multitemporais e atualização incremental | Planejado |
 | Futuro | Persistência PostGIS e novas interfaces de consulta | Planejado |
 
@@ -249,11 +287,10 @@ A PoC 001 prepara uma primeira fonte territorial; a PoC 002 acrescenta hidrograf
 ```text
 territorio-vivo/
 ├── .github/workflows/       # Integração contínua
-├── config/                  # Configurações de recortes
 ├── dashboards/              # Dashboard Streamlit e instruções
 ├── data/                    # Dados locais, ignorados pelo Git
 ├── docs/                    # Visão, fontes, arquitetura e decisões
-├── notebooks/               # Exploração inicial
+├── notebooks/               # Exploração que antecedeu os pipelines
 ├── src/territorio_vivo/
 │   ├── ingestion/
 │   ├── quality/
@@ -262,6 +299,7 @@ territorio-vivo/
 │   ├── hidrografia/         # Pipeline ANA BHO6 por TI
 │   ├── mapbiomas_agua/      # Pipeline MapBiomas Água por TI
 │   ├── cobertura_terra/     # Pipeline MapBiomas cobertura e uso
+│   ├── alertas_desmatamento/ # Pipeline MapBiomas Alerta
 │   ├── config.py
 │   └── pipeline.py
 └── tests/
@@ -275,6 +313,8 @@ territorio-vivo/
 - [PoC 002: hidrografia das terras indígenas](docs/poc-002-hidrografia.md)
 - [PoC 003: superfície de água](docs/poc-003-agua.md)
 - [PoC 004: uso e cobertura da terra](docs/poc-004-cobertura-terra.md)
+- [PoC 005: alertas de desmatamento](docs/poc-005-alertas.md)
 - [Dashboard](dashboards/README.md)
 - [Segurança e riscos residuais](docs/seguranca.md)
 - [ADR 001: GeoParquet para a camada Silver](docs/decisoes/001-armazenamento-silver.md)
+- [ADR 002: publicação em lote e rastreabilidade](docs/decisoes/002-publicacao-e-rastreabilidade.md)

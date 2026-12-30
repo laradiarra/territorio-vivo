@@ -1,5 +1,7 @@
 """Constantes do contrato espacial e analítico da PoC 004."""
 
+from territorio_vivo.processing.zonas import ENTORNO, INTERIOR, ZONAS
+
 COLECAO = "MapBiomas Brasil - Cobertura e Uso da Terra - Coleção 11"
 
 # Parâmetros do incremento inicial (todos substituíveis na execução).
@@ -9,10 +11,6 @@ ANO_FINAL = 2025
 BUFFER_M = 10_000.0
 # Fração máxima (%) de pixels NoData tolerada na área de estudo.
 TOLERANCIA_SEM_DADOS_PCT = 0.0
-
-INTERIOR = "interior"
-ENTORNO = "entorno"
-ZONAS = (INTERIOR, ENTORNO)
 
 # Situação de cada combinação zona × ano × classe.
 OBSERVADA = "OBSERVADA"  # classe mapeada na zona

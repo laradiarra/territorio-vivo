@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from contextlib import ExitStack
 from datetime import datetime, timezone
 import logging
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
 
@@ -16,10 +14,10 @@ from territorio_vivo.config import (
     HIDROGRAFIA_SILVER_PATH as SILVER_PATH,
     TI_SILVER_PATH,
 )
-from territorio_vivo.storage.lineage import assert_unchanged, fingerprint, write_json
+from territorio_vivo.storage.execucao import execucao_atomica
+from territorio_vivo.storage.lineage import write_json
 
 from .gold import OUTPUT_FILES as GOLD_FILES, build_gold
-from .io import check_paths
 from .silver import DEFAULT_LAYER as LAYER, build_silver
 
 logger = logging.getLogger(__name__)
@@ -62,74 +60,58 @@ def run_pipeline(
     outputs = ([silver_path, silver_report] if do_silver else [])
     if do_gold:
         outputs += [gold_dir / name for name in GOLD_FILES] + [gold_report]
-    check_paths(inputs, outputs)
 
     started = perf_counter()
     started_at = datetime.now(timezone.utc).isoformat()
     run_id = uuid4().hex
-    snapshots = {p: fingerprint(p, hash_inputs) for p in inputs}
-    report = {
-        "run_id": run_id,
-        "schema_version": "0.1.0",
-        "etapa": stage,
-        "inicio_utc": started_at,
-        "fontes": list(snapshots.values()),
-    }
 
-    with ExitStack() as stack:
-        publish = []
+    with execucao_atomica(
+        inputs, outputs, prefixo="hidrografia", hash_entradas=hash_inputs
+    ) as lote:
+        report = {
+            "run_id": run_id,
+            "schema_version": "0.1.0",
+            "etapa": stage,
+            "inicio_utc": started_at,
+            "fontes": list(lote.fontes.values()),
+        }
         source_for_gold = silver_path
 
         if do_silver:
-            silver_path.parent.mkdir(parents=True, exist_ok=True)
-            temp_silver = Path(stack.enter_context(TemporaryDirectory(
-                prefix=".hidrografia-", dir=silver_path.parent
-            )))
+            temp_silver = lote.temporario(silver_path.parent)
             source_for_gold = temp_silver / silver_path.name
             logger.info("Silver | lendo BHO6 em lotes de %s", batch_size)
             silver_started = perf_counter()
             result = build_silver(raw_path, source_for_gold, layer=layer, batch_size=batch_size)
             report["silver"] = result
             report["silver_segundos"] = round(perf_counter() - silver_started, 3)
-            staged_report = temp_silver / SILVER_REPORT
-            write_json(staged_report, {
-                "run_id": run_id, "fonte": snapshots[raw_path],
+            write_json(temp_silver / SILVER_REPORT, {
+                "run_id": run_id, "fonte": lote.fontes[raw_path],
                 "qualidade": result, "segundos": report["silver_segundos"],
             })
-            publish.extend([(source_for_gold, silver_path), (staged_report, silver_report)])
+            lote.preparar(temp_silver, silver_path.parent, (silver_path.name, SILVER_REPORT))
 
         if do_gold:
-            gold_dir.mkdir(parents=True, exist_ok=True)
-            temp_gold = Path(stack.enter_context(TemporaryDirectory(
-                prefix=".hidrografia-", dir=gold_dir
-            )))
+            temp_gold = lote.temporario(gold_dir)
             logger.info("Gold | cruzando trechos com todas as TIs")
             started_gold = perf_counter()
             report["gold"] = build_gold(
                 source_for_gold, territories_path, temp_gold, batch_size=batch_size
             )
             report["gold_segundos"] = round(perf_counter() - started_gold, 3)
-            publish.extend((temp_gold / name, gold_dir / name) for name in GOLD_FILES)
+            lote.preparar(temp_gold, gold_dir, GOLD_FILES)
 
         report["segundos_total"] = round(perf_counter() - started, 3)
         report["fim_utc"] = datetime.now(timezone.utc).isoformat()
         report["status"] = "CONCLUIDO"
         report["arquivos"] = [
             {"path": str(dst.resolve()), "size_bytes": src.stat().st_size}
-            for src, dst in publish
+            for src, dst in lote.fila
         ]
         if do_gold:
-            staged_report = temp_gold / GOLD_REPORT
-            write_json(staged_report, report)
-            publish.append((staged_report, gold_report))
+            lote.relatorio_final(temp_gold, gold_dir, GOLD_REPORT, report)
 
-        # O relatório e os dados existentes permanecem intocados se alguma
-        # transformação falhar. Não há transação distribuída entre arquivos.
-        for source, snapshot in snapshots.items():
-            assert_unchanged(source, snapshot)
-        check_paths(inputs, outputs)
-        for source, destination in publish:
-            source.replace(destination)
+        lote.publicar()
 
     logger.info("Pipeline concluído em %.2f s", report["segundos_total"])
     return report

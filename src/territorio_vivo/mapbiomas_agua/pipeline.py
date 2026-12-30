@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import logging
-from contextlib import ExitStack
 from datetime import datetime, timezone
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
 
@@ -16,8 +14,8 @@ from territorio_vivo.config import (
     MAPBIOMAS_AGUA_RAW_PATH as RAW_PATH,
     MAPBIOMAS_AGUA_SILVER_PATH as SILVER_PATH,
 )
-from territorio_vivo.storage.lineage import assert_unchanged, fingerprint, write_json
-from territorio_vivo.storage.publish import check_paths
+from territorio_vivo.storage.execucao import execucao_atomica
+from territorio_vivo.storage.lineage import write_json
 
 from . import gold, silver
 from .contrato import GOLD_REPORT, INDICADORES_FILE, SERIE_FILE, SILVER_REPORT
@@ -52,60 +50,45 @@ def run_pipeline(
     if fazer_gold:
         entradas.append(hidrografia_path)
         saidas += [gold_dir / n for n in (SERIE_FILE, INDICADORES_FILE, GOLD_REPORT)]
-    check_paths(entradas, saidas)
 
     inicio = perf_counter()
     run_id = uuid4().hex
     executado_em = datetime.now(timezone.utc).isoformat()
-    fontes = {p: fingerprint(p, use_hash=True) for p in entradas}
-    relatorio = {
-        "run_id": run_id,
-        "etapa": etapa,
-        "executado_em": executado_em,
-        "fontes": list(fontes.values()),
-    }
     logger.info("Iniciando PoC 003 | Etapa: %s | run_id: %s", etapa, run_id)
 
-    with ExitStack() as pilha:
-        publicar = []
+    with execucao_atomica(entradas, saidas, prefixo="agua") as lote:
+        relatorio = {
+            "run_id": run_id,
+            "etapa": etapa,
+            "executado_em": executado_em,
+            "fontes": list(lote.fontes.values()),
+        }
         silver_para_gold = silver_path
 
-        def temporario(pasta: Path) -> Path:
-            pasta.mkdir(parents=True, exist_ok=True)
-            return Path(pilha.enter_context(TemporaryDirectory(prefix=".agua-", dir=pasta)))
-
         if fazer_silver:
-            pasta = temporario(silver_path.parent)
+            pasta = lote.temporario(silver_path.parent)
             silver_para_gold = pasta / silver_path.name
             qualidade = silver.construir(raw_path, silver_para_gold)
-            qualidade.update(run_id=run_id, executado_em=executado_em, fontes=[fontes[raw_path]])
+            qualidade.update(run_id=run_id, executado_em=executado_em, fontes=[lote.fontes[raw_path]])
             write_json(pasta / SILVER_REPORT, qualidade)
             relatorio["silver"] = qualidade
-            publicar += [
-                (silver_para_gold, silver_path),
-                (pasta / SILVER_REPORT, silver_path.with_name(SILVER_REPORT)),
-            ]
+            lote.preparar(pasta, silver_path.parent, (silver_path.name, SILVER_REPORT))
             logger.info("Camada Silver preparada")
 
         if fazer_gold:
-            pasta = temporario(gold_dir)
+            pasta = lote.temporario(gold_dir)
             contagens = gold.construir(silver_para_gold, hidrografia_path, pasta)
-            publicar += [(pasta / n, gold_dir / n) for n in (SERIE_FILE, INDICADORES_FILE)]
+            lote.preparar(pasta, gold_dir, (SERIE_FILE, INDICADORES_FILE))
             relatorio.update(contagens)
-            write_json(pasta / GOLD_REPORT, {
+            lote.relatorio_final(pasta, gold_dir, GOLD_REPORT, {
                 **contagens,
                 "run_id": run_id,
                 "executado_em": executado_em,
                 "fontes": relatorio["fontes"],
             })
-            publicar.append((pasta / GOLD_REPORT, gold_dir / GOLD_REPORT))
             logger.info("Camada Gold preparada")
 
-        for caminho, snapshot in fontes.items():
-            assert_unchanged(caminho, snapshot)
-        check_paths(entradas, saidas)
-        for origem, destino in publicar:
-            origem.replace(destino)
+        lote.publicar()
 
     relatorio["segundos_total"] = round(perf_counter() - inicio, 3)
     relatorio["status"] = "CONCLUIDO"

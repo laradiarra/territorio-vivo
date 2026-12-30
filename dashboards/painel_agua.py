@@ -10,13 +10,15 @@ import pandas as pd
 import streamlit as st
 
 from mapa_agua import render_mapa_agua
+from territorio_vivo.mapbiomas_agua.contrato import (
+    ANO_FINAL, ANO_INICIAL, COLECAO, COM_REGISTRO, GOLD_REPORT, INDICADORES_FILE, SEM_REGISTRO,
+    SERIE_FILE,
+)
 from ui_comum import (
-    ROTULOS, baixar_csv, estilizar, formatar, grafico_anual, grafico_barras, preparar, versao,
+    ROTULOS, avisos_de_consistencia, baixar_csv, estilizar, formatar, grafico_anual, grafico_barras, preparar, versao,
 )
 
-SERIE = "superficie_agua_territorial_anual.parquet"
-INDICADORES = "indicadores_agua_territorial.parquet"
-FONTE = "MapBiomas Água, Coleção 5 · série anual 1985–2025"
+FONTE = f"{COLECAO} · série anual {ANO_INICIAL}–{ANO_FINAL}"
 
 CASAS = {
     "ano": 0, "area_agua_ha": 2, "area_agua_km2": 3, "percentual_area_com_agua": 3,
@@ -32,7 +34,7 @@ def carregar_dados(caminho: str, versao_arquivo: int) -> pd.DataFrame:
 
 def carregar_agua(gold: Path, hidrografia: pd.DataFrame) -> dict | None:
     """Carrega a Gold de água uma vez por execução; informa ausência ou falha."""
-    caminhos = {"serie": gold / SERIE, "indicadores": gold / INDICADORES}
+    caminhos = {"serie": gold / SERIE_FILE, "indicadores": gold / INDICADORES_FILE}
     if not all(p.is_file() for p in caminhos.values()):
         st.info(
             "Os dados de superfície de água ainda não foram gerados. "
@@ -44,6 +46,10 @@ def carregar_agua(gold: Path, hidrografia: pd.DataFrame) -> dict | None:
             nome: carregar_dados(str(caminho), versao(caminho))
             for nome, caminho in caminhos.items()
         }
+        relatorio = gold / GOLD_REPORT
+        if relatorio.is_file():
+            for aviso in avisos_de_consistencia(gold, json.loads(relatorio.read_text(encoding="utf-8"))):
+                st.warning(f"Superfície de água: {aviso}")
     except (OSError, ValueError) as exc:
         st.error(f"Não consegui ler os dados de superfície de água: {exc}")
         return None
@@ -77,7 +83,7 @@ def render_nacional(dados: dict, territorios: Path) -> None:
     serie, indicadores = dados["serie"], dados["indicadores"]
     st.subheader("Dinâmica da superfície de água")
     st.caption(FONTE)
-    com_registro = indicadores[indicadores["status_mapbiomas"].eq("COM_REGISTRO")]
+    com_registro = indicadores[indicadores["status_mapbiomas"].eq(COM_REGISTRO)]
     inicial = com_registro["media_1985_1989_ha"].sum(min_count=1)
     recente = com_registro["media_2021_2025_ha"].sum(min_count=1)
     variacao = (recente - inicial) / inicial * 100 if inicial > 0 else None
@@ -128,7 +134,7 @@ def render_territorio(dados: dict, codigo: str) -> None:
         st.info("Território não encontrado nos dados de superfície de água.")
         return
     ti = linhas.iloc[0]
-    if ti["status_mapbiomas"] == "SEM_REGISTRO":
+    if ti["status_mapbiomas"] == SEM_REGISTRO:
         st.info(
             "Este território não possui registro na tabela MapBiomas utilizada. "
             "Sem registro não significa superfície de água igual a zero."
@@ -169,8 +175,8 @@ def render_comparacao(dados: dict, selecionadas: pd.DataFrame) -> None:
     st.caption(FONTE)
     codigos = selecionadas["codigo_ti"].astype(str)
     tabela = indicadores.loc[indicadores["codigo_ti"].astype(str).isin(codigos)]
-    com_registro = tabela[tabela["status_mapbiomas"].eq("COM_REGISTRO")]
-    sem_registro = tabela[tabela["status_mapbiomas"].ne("COM_REGISTRO")]
+    com_registro = tabela[tabela["status_mapbiomas"].eq(COM_REGISTRO)]
+    sem_registro = tabela[tabela["status_mapbiomas"].ne(COM_REGISTRO)]
     if not sem_registro.empty:
         st.caption(
             "Sem registro MapBiomas, fora do gráfico: " + ", ".join(sem_registro["nome_ti"]) + "."
@@ -198,7 +204,7 @@ def render_comparacao(dados: dict, selecionadas: pd.DataFrame) -> None:
 def render_qualidade(dados: dict, relatorio_silver: Path) -> None:
     indicadores = dados["indicadores"]
     st.subheader("Superfície de água: cobertura e limitações do MapBiomas")
-    com = indicadores["status_mapbiomas"].eq("COM_REGISTRO")
+    com = indicadores["status_mapbiomas"].eq(COM_REGISTRO)
     q1, q2, q3 = st.columns(3)
     q1.metric("TIs com registro de água", formatar(int(com.sum()), 0))
     q2.metric("TIs sem registro de água", formatar(int((~com).sum()), 0))

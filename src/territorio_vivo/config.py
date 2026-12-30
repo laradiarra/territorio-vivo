@@ -60,3 +60,13 @@ MAPBIOMAS_LEGENDA_PATH = (
 )
 COBERTURA_SILVER_DIR = SILVER_DIR / "cobertura_terra"
 COBERTURA_GOLD_DIR = GOLD_DIR / "cobertura_terra"
+
+# Fonte: MapBiomas Alerta - alertas publicados (PoC 005)
+ALERTAS_RAW_PATH = (
+    RAW_DIR
+    / "mapbiomas"
+    / "alerta"
+    / "alertas_publicados_BR_20261219-1207_plataforma.shp"
+)
+ALERTAS_SILVER_DIR = SILVER_DIR / "alertas"
+ALERTAS_GOLD_DIR = GOLD_DIR / "alertas"

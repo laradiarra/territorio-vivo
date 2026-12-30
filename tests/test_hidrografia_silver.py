@@ -9,7 +9,7 @@ import pyogrio
 import pytest
 from shapely.geometry import LineString, Point
 
-from territorio_vivo.hidrografia.io import QualityError
+from territorio_vivo.quality.errors import QualityError
 from territorio_vivo.hidrografia.silver import DEFAULT_LAYER, build_silver
 
 

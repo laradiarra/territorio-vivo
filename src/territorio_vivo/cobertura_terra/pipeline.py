@@ -5,10 +5,8 @@ from __future__ import annotations
 import logging
 import math
 import re
-from contextlib import ExitStack
 from datetime import datetime, timezone
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
 
@@ -20,8 +18,8 @@ from territorio_vivo.config import (
     MAPBIOMAS_LEGENDA_PATH as LEGENDA_PATH,
     TI_SILVER_PATH,
 )
-from territorio_vivo.storage.lineage import assert_unchanged, fingerprint, write_json
-from territorio_vivo.storage.publish import check_paths
+from territorio_vivo.processing.zonas import nome_analise
+from territorio_vivo.storage.execucao import execucao_atomica
 
 from . import gold, silver
 from .contrato import (
@@ -38,12 +36,6 @@ from .contrato import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-def nome_analise(codigo_ti: str, ano_inicial: int, ano_final: int, buffer_m: float) -> str:
-    """Pasta da análise: parâmetros diferentes não sobrescrevem uns aos outros."""
-    distancia = f"{buffer_m:f}".rstrip("0").rstrip(".")
-    return f"ti_{codigo_ti}_{ano_inicial}_{ano_final}_buffer_{distancia}m"
 
 
 def _validar_parametros(etapa, codigo_ti, ano_inicial, ano_final, buffer_m, tolerancia) -> None:
@@ -104,7 +96,6 @@ def run_pipeline(
         entradas += [silver_dir / DIM_CLASSES_FILE, silver_dir / MANIFESTO_FILE]
     if fazer_gold:
         saidas += [gold_dir / n for n in (*GOLD_FILES, GOLD_REPORT)]
-    check_paths(entradas, saidas)
 
     inicio = perf_counter()
     execucao = {
@@ -118,60 +109,48 @@ def run_pipeline(
             "tolerancia_sem_dados_pct": tolerancia_sem_dados_pct,
         },
     }
-    fontes = {p: fingerprint(p, use_hash=True) for p in entradas}
-    relatorio = {**execucao, "etapa": etapa, "fontes": list(fontes.values())}
-    comuns = {
-        "rasters": rasters,
-        "ti_path": ti_path,
-        "codigo_ti": codigo_ti,
-        "buffer_m": buffer_m,
-        "tolerancia_sem_dados_pct": tolerancia_sem_dados_pct,
-        "fontes": fontes,
-    }
     logger.info("Iniciando PoC 004 | %s | etapa %s", analise, etapa)
 
-    with ExitStack() as pilha:
-        publicar = []
+    with execucao_atomica(entradas, saidas, prefixo="cobertura") as lote:
+        relatorio = {**execucao, "etapa": etapa, "fontes": list(lote.fontes.values())}
+        comuns = {
+            "rasters": rasters,
+            "ti_path": ti_path,
+            "codigo_ti": codigo_ti,
+            "buffer_m": buffer_m,
+            "tolerancia_sem_dados_pct": tolerancia_sem_dados_pct,
+            "fontes": lote.fontes,
+        }
         silver_para_gold = silver_dir
-
-        def temporario(pasta: Path) -> Path:
-            pasta.mkdir(parents=True, exist_ok=True)
-            return Path(pilha.enter_context(TemporaryDirectory(prefix=".cobertura-", dir=pasta)))
 
         if fazer_silver:
             marco = perf_counter()
-            silver_para_gold = temporario(silver_dir)
+            silver_para_gold = lote.temporario(silver_dir)
             relatorio["silver"] = silver.construir(
                 **comuns, legenda_path=legenda_path, execucao=execucao, destino=silver_para_gold
             )
             relatorio["silver_segundos"] = round(perf_counter() - marco, 3)
-            publicar += [(silver_para_gold / n, silver_dir / n) for n in SILVER_FILES]
+            lote.preparar(silver_para_gold, silver_dir, SILVER_FILES)
             logger.info("Camada Silver preparada em %.2f s", relatorio["silver_segundos"])
 
         if fazer_gold:
             marco = perf_counter()
-            pasta = temporario(gold_dir)
+            pasta = lote.temporario(gold_dir)
             relatorio["gold"] = gold.construir(
                 **comuns, silver_dir=silver_para_gold, destino=pasta
             )
             relatorio["gold_segundos"] = round(perf_counter() - marco, 3)
-            publicar += [(pasta / n, gold_dir / n) for n in GOLD_FILES]
-            write_json(pasta / GOLD_REPORT, {
+            lote.preparar(pasta, gold_dir, GOLD_FILES)
+            lote.relatorio_final(pasta, gold_dir, GOLD_REPORT, {
                 **execucao,
                 **relatorio["gold"],
                 "segundos": relatorio["gold_segundos"],
                 "fontes": relatorio["fontes"],
             })
-            publicar.append((pasta / GOLD_REPORT, gold_dir / GOLD_REPORT))
             logger.info("Camada Gold preparada em %.2f s", relatorio["gold_segundos"])
 
-        for caminho, snapshot in fontes.items():
-            assert_unchanged(caminho, snapshot)
-        check_paths(entradas, saidas)
-        for origem, destino in publicar:
-            origem.replace(destino)
+        relatorio["saidas"] = [str(destino) for destino in lote.publicar()]
 
-    relatorio["saidas"] = [str(destino) for _, destino in publicar]
     relatorio["segundos_total"] = round(perf_counter() - inicio, 3)
     relatorio["status"] = "CONCLUIDO"
     logger.info("Pipeline concluído em %.2f s", relatorio["segundos_total"])

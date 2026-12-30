@@ -22,7 +22,7 @@ from territorio_vivo.cobertura_terra.contrato import (  # noqa: E402
 )
 from territorio_vivo.cobertura_terra.pipeline import run_pipeline  # noqa: E402
 from test_cobertura_terra import ANALISE, _classes, _gravar, insumos  # noqa: E402, F401
-from test_dashboard_hidrografia import APP, _run, project  # noqa: E402, F401
+from test_dashboard_hidrografia import APP, _graficos, _run, project  # noqa: E402, F401
 
 
 def _publicar(project, insumos, **parametros):
@@ -90,20 +90,17 @@ def test_identificacao_e_indicadores_vem_da_gold(project, pasta):  # noqa: F811
     assert ("Classe alterada", "12,34%") in _metricas(app)
 
 
-def test_avisos_de_interpretacao(project, pasta, paineis):  # noqa: F811
-    painel, _ = paineis
+def test_avisos_de_interpretacao(project, pasta):  # noqa: F811
     app = _run(project)
     textos = " ".join(i.value for i in app.info) + " ".join(c.value for c in app.caption)
-    assert "pode incluir outras terras indígenas" in textos
+    assert "não representa uma área sem proteção" in textos
+    assert "nenhuma outra terra indígena" in textos  # a TI sintética não tem vizinhas
     assert "não comprova conservação" in textos
-    assert "27%" not in textos  # o número vale somente para o caso estudado
-    assert "27%" in painel.aviso_entorno("1501", 10_000)
-    assert "27%" not in painel.aviso_entorno("1501", 5_000)
 
 
 def test_graficos_usam_a_legenda_e_a_matriz_reflete_a_gold(project, pasta):  # noqa: F811
     app = _run(project)
-    especificacoes = [json.loads(c.proto.spec) for c in app.get("vega_lite_chart")]
+    especificacoes = [json.loads(c.proto.spec) for c in _graficos(app)]
     escala = next(
         s["encoding"]["color"]["scale"] for s in especificacoes
         if s.get("encoding", {}).get("color", {}).get("field") == "classe"

@@ -5,7 +5,6 @@ Apenas apresenta a Gold: nenhuma área, variação ou percentual é recalculado 
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import altair as alt
@@ -14,17 +13,14 @@ import streamlit as st
 
 from mapa_cobertura import render_mapa
 from territorio_vivo.cobertura_terra.contrato import (
-    COBERTURA_FILE, ENTORNO, GOLD_FILES, GOLD_REPORT, INDICADORES_FILE, INTERIOR,
+    COBERTURA_FILE, GOLD_FILES, GOLD_REPORT, INDICADORES_FILE,
     MAPA_FILE, TRANSICOES_FILE, VARIACAO_FILE, ZONAS,
 )
 from ui_comum import (
-    baixar_csv, eixo_numerico, estilizar, formatar, preparar, versao,
+    CORES_ZONA, NOMES_ZONA, aviso_entorno, avisos_de_consistencia, baixar_csv, eixo_numerico,
+    estilizar, formatar, listar_analises, preparar, versao,
 )
 
-NOMES_ZONA = {INTERIOR: "Interior da TI", ENTORNO: "Entorno"}
-CORES_ZONA = {INTERIOR: "#2f6b4f", ENTORNO: "#c98a2b"}
-# Sobreposição medida na investigação do caso estudado; não é calculada pelo pipeline.
-CASO_SOBREPOSICAO = ("1501", 10_000)
 TOP_TRANSICOES = 10
 
 COLUNAS_INDICADORES = [
@@ -39,26 +35,6 @@ def carregar_tabela(caminho: str, versao_arquivo: int) -> pd.DataFrame:
     return pd.read_parquet(caminho)
 
 
-def listar_analises(gold: Path) -> tuple[dict[str, dict], list[str]]:
-    """Análises completas publicadas e as pastas que não puderam ser usadas."""
-    analises, problemas = {}, []
-    for relatorio in sorted(gold.glob(f"*/{GOLD_REPORT}")):
-        pasta = relatorio.parent
-        try:
-            dados = json.loads(relatorio.read_text(encoding="utf-8"))
-            ausentes = [n for n in GOLD_FILES if not (pasta / n).is_file()]
-            if ausentes or not {"colecao", "classes"} <= dados.keys():
-                raise ValueError("produtos incompletos ou de versão anterior do pipeline")
-            rotulo = (
-                f"{dados['nome_ti']} ({dados['codigo_ti']}) · {dados['ano_inicial']}–{dados['ano_final']}"
-                f" · entorno de {formatar(dados['buffer_m'] / 1000, 1)} km"
-            )
-            analises[rotulo] = {**dados, "pasta": pasta}
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            problemas.append(f"{pasta.name}: {exc}")
-    return analises, problemas
-
-
 def carregar_analise(analise: dict) -> dict[str, pd.DataFrame]:
     tabelas = {}
     for nome in (INDICADORES_FILE, COBERTURA_FILE, VARIACAO_FILE, TRANSICOES_FILE):
@@ -67,36 +43,9 @@ def carregar_analise(analise: dict) -> dict[str, pd.DataFrame]:
     return tabelas
 
 
-def divergente(analise: dict, indicadores: pd.DataFrame) -> bool:
-    """Relatório e tabela precisam ser da mesma execução (publicação é por arquivo)."""
-    por_zona = indicadores.set_index("zona")["area_alterada_ha"]
-    for zona in ZONAS:
-        do_relatorio = analise["indicadores"][zona]["area_alterada_ha"]
-        da_tabela = por_zona.get(zona)
-        if pd.isna(da_tabela) != (do_relatorio is None):
-            return True
-        if do_relatorio is not None and abs(do_relatorio - da_tabela) > 1e-6:
-            return True
-    return False
-
-
 def tabela_exportacao(indicadores: pd.DataFrame, colecao: str) -> pd.DataFrame:
     saida = indicadores.assign(colecao=colecao, zona=indicadores["zona"].map(NOMES_ZONA))
     return preparar(saida, COLUNAS_INDICADORES)
-
-
-def aviso_entorno(codigo: str, buffer_m: float) -> str:
-    texto = (
-        "O entorno é uma faixa geométrica e pode incluir outras terras indígenas; ele não representa "
-        "uma área sem proteção."
-    )
-    if (codigo, buffer_m) == CASO_SOBREPOSICAO:
-        texto += (
-            " Na versão territorial analisada (base da Funai de dezembro de 2026), uma verificação "
-            "pontual encontrou sobreposição aproximada de 27% do entorno com as TIs Alto Rio Guamá e "
-            "Awá. É um resultado específico dessa versão, não um indicador calculado pela dashboard."
-        )
-    return texto
 
 
 def _identificacao(analise: dict) -> None:
@@ -109,7 +58,7 @@ def _identificacao(analise: dict) -> None:
     c3.metric("Anos analisados", f"{analise['ano_inicial']} × {analise['ano_final']}")
     c4.metric("Entorno (buffer)", formatar(analise["buffer_m"] / 1000, 1, " km"))
     st.caption(analise["colecao"])
-    st.info(aviso_entorno(analise["codigo_ti"], analise["buffer_m"]))
+    st.info(aviso_entorno(analise.get("sobreposicao_entorno")))
     st.caption(
         "“Classe mantida” indica a mesma classe nos dois anos observados; não comprova conservação "
         "ambiental nem exclui mudanças intermediárias. As diferenças entre interior e entorno são "
@@ -282,7 +231,7 @@ def _ranking(transicoes: pd.DataFrame) -> None:
 
 
 def render(gold: Path, territorios: Path) -> None:
-    analises, problemas = listar_analises(gold)
+    analises, problemas = listar_analises(gold, GOLD_REPORT, GOLD_FILES, {"colecao", "classes"})
     for problema in problemas:
         st.error(f"Não consegui usar uma análise de cobertura da terra ({problema}). "
                  "Reexecute `python -m territorio_vivo.cobertura_terra`.")
@@ -297,9 +246,8 @@ def render(gold: Path, territorios: Path) -> None:
         tabelas = carregar_analise(analise)
         indicadores = tabelas[INDICADORES_FILE]
         _identificacao(analise)
-        if divergente(analise, indicadores):
-            st.warning("O relatório e os indicadores divergem. Reexecute "
-                       "`python -m territorio_vivo.cobertura_terra`.")
+        for aviso in avisos_de_consistencia(analise["pasta"], analise, territorios):
+            st.warning(aviso)
         _indicadores(indicadores)
         baixar_csv(
             "Baixar indicadores de cobertura (CSV)",

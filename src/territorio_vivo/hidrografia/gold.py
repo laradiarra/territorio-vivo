@@ -16,7 +16,10 @@ import shapely as shp
 from pyproj import CRS
 from pyproj.exceptions import CRSError
 
-from .io import QualityError, atomic_path, check_paths, geo_metadata
+from territorio_vivo.quality.errors import QualityError
+from territorio_vivo.storage.publish import atomic_path, check_paths
+
+from .io import geo_metadata
 
 logger = logging.getLogger(__name__)
 _CRS = CRS.from_epsg(4674)
@@ -57,7 +60,8 @@ _NAMES = pa.schema([
 
 @contextmanager
 def _open_geo(path: Path, columns: list[str]):
-    with pq.ParquetFile(path) as file:
+    # pre_buffer=False: o padrão retém na memória o arquivo inteiro já percorrido.
+    with pq.ParquetFile(path, pre_buffer=False) as file:
         _check_geo(file, path, columns)
         yield file
 
@@ -159,7 +163,7 @@ def _summarize(path: Path, territories: pa.Table, batch_size: int):
     by_ti = {code: {} for code in codes}
     km_total = 0.0
     keys = ["codigo_ti", "nome_hidrografico"]
-    with pq.ParquetFile(path) as file:
+    with pq.ParquetFile(path, pre_buffer=False) as file:
         pairs = file.metadata.num_rows
         for batch in file.iter_batches(batch_size=batch_size, columns=[*keys, "comprimento_km"]):
             km_total += pc.sum(batch["comprimento_km"]).as_py()

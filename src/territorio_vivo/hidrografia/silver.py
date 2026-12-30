@@ -14,13 +14,17 @@ import pyogrio
 import shapely
 from pyproj import CRS
 
-from .io import QualityError, atomic_path, check_paths, geo_metadata
+from territorio_vivo.quality.errors import QualityError
+from territorio_vivo.storage.publish import atomic_path, check_paths
+
+from .io import geo_metadata
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_LAYER = "geoft_bho_trecho_drenagem"
 _IDS = ("drn_pk", "cotrecho")
 _CODES = ("cocursodag", "cobacia")
+_ASSINATURA_SQLITE = b"SQLite format 3\x00"
 _REQUIRED = {*_IDS, *_CODES, "nucomptrec", "dedominial", "geometry"}
 _TYPES = {
     "drn_pk": pa.int64(),
@@ -101,7 +105,7 @@ def _validate(batch: pa.RecordBatch, start: int) -> None:
 
 def _check_ids(path: Path, expected: int, batch_size: int) -> None:
     """Valida o arquivo gravado. Uma chave por vez em disco, 8 bytes por trecho."""
-    with pq.ParquetFile(path) as file:
+    with pq.ParquetFile(path, pre_buffer=False) as file:
         if file.metadata.num_rows != expected:
             raise QualityError("Contagem divergente após escrita do GeoParquet")
         for key in _IDS:
@@ -150,6 +154,9 @@ def build_silver(
     check_paths([source], [output])
     if batch_size < 1:
         raise ValueError("batch_size deve ser positivo")
+    with source.open("rb") as stream:
+        if stream.read(len(_ASSINATURA_SQLITE)) != _ASSINATURA_SQLITE:
+            raise QualityError(f"O arquivo não é um GeoPackage: {source}")
     try:
         info = pyogrio.read_info(source, layer=layer, force_feature_count=True)
     except (pyogrio.errors.DataSourceError, pyogrio.errors.DataLayerError) as exc:

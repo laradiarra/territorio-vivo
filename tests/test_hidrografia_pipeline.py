@@ -11,7 +11,7 @@ from shapely.geometry import LineString
 
 from territorio_vivo import pipeline as territorio
 from territorio_vivo.hidrografia import pipeline as hidro
-from territorio_vivo.hidrografia.io import QualityError
+from territorio_vivo.quality.errors import QualityError
 
 
 @pytest.fixture

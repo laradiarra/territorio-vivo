@@ -8,7 +8,8 @@ import shapely as shp
 from pyproj import CRS
 
 from territorio_vivo.hidrografia.gold import _line_parts, build_gold
-from territorio_vivo.hidrografia.io import QualityError, geo_metadata
+from territorio_vivo.hidrografia.io import geo_metadata
+from territorio_vivo.quality.errors import QualityError
 
 
 def _territories(path, polygons, *, epsg=4674, codes=None):

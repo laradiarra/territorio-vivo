@@ -1,6 +1,6 @@
 # Arquitetura — Território Vivo
 
-## Visão da plataforma (PoCs 001 a 004)
+## Visão da plataforma (PoCs 001 a 005)
 
 **Atualizado em:** 29/12/2026
 
@@ -18,6 +18,8 @@ flowchart LR
     GC --> D
     C[Raw: MapBiomas cobertura] --> P4[PoC 004]
     ST --> P4 --> SC[Silver cobertura] --> GC[Gold cobertura]
+    AL[Raw: MapBiomas Alerta] --> P5[PoC 005]
+    ST --> P5 --> SL[Silver alertas] --> GL[Gold alertas] --> D
 ```
 
 Os pipelines se comunicam somente por arquivos das camadas; nenhum importa outro.
@@ -27,11 +29,15 @@ Os pipelines se comunicam somente por arquivos das camadas; nenhum importa outro
 | `config.py` | Caminhos padrão das fontes e camadas. |
 | `logs.py` | Formato de log das linhas de comando. |
 | `quality/errors.py` | `QualityError`, violação de contrato de camada. |
+| `quality/rules.py`, `report.py`, `gate.py` | Regras genéricas e Quality Gate (PoCs 001 e 005). |
+| `ingestion/extract.py` | Leitura vetorial, com filtro por bounding box e conferência do Shapefile. |
+| `processing/zonas.py` | Seleção da TI, zonas de interior e entorno, sobreposição do entorno com outras TIs e nome da análise (PoCs 004 e 005). |
 | `storage/publish.py` | Proteção das fontes e substituição atômica. |
+| `storage/execucao.py` | Publicação em lote de uma execução e hashes dos produtos (PoCs 002 a 005). |
 | `storage/lineage.py` | Identificação das fontes, verificação de alteração e relatórios JSON. |
 | `storage/geoparquet.py` | GeoParquet com verificação de leitura. |
 
-Os contratos em `pyproject.toml` (`lint-imports`) verificam que a geometria não conhece o pipeline, que os pipelines são independentes e que os componentes compartilhados não os importam. Um quarto contrato fixa a ordem das camadas internas da PoC 004.
+Os contratos em `pyproject.toml` (`lint-imports`) verificam que a geometria não conhece o pipeline, que os pipelines são independentes e que os componentes compartilhados não os importam. Outros dois contratos fixam a ordem das camadas internas das PoCs 004 e 005.
 
 | PoC | Execução | Etapas isoladas | Documentação |
 |---|---|---|---|
@@ -39,8 +45,9 @@ Os contratos em `pyproject.toml` (`lint-imports`) verificam que a geometria não
 | 002 | `python -m territorio_vivo.hidrografia` | `--etapa silver` / `gold` | [PoC 002](poc-002-hidrografia.md) |
 | 003 | `python -m territorio_vivo.mapbiomas_agua` | `--etapa silver` / `gold` | [PoC 003](poc-003-agua.md) |
 | 004 | `python -m territorio_vivo.cobertura_terra` | `--etapa silver` / `gold` | [PoC 004](poc-004-cobertura-terra.md) |
+| 005 | `python -m territorio_vivo.alertas_desmatamento` | `--etapa silver` / `gold` | [PoC 005](poc-005-alertas.md) |
 
-A publicação é atômica **por arquivo**. Não há transação entre arquivos nem bloqueio contra execuções simultâneas.
+A publicação é atômica **por arquivo**. Não há transação entre arquivos nem bloqueio contra execuções simultâneas; o relatório final registra o SHA-256 de cada produto e a dashboard avisa quando não correspondem ([ADR 002](decisoes/002-publicacao-e-rastreabilidade.md)).
 
 # Arquitetura da PoC 001
 

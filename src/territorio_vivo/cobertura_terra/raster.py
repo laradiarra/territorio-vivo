@@ -9,7 +9,6 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-import geopandas as gpd
 import numpy as np
 import rasterio
 from affine import Affine
@@ -18,6 +17,7 @@ from rasterio.features import geometry_mask
 from shapely.geometry import box
 from shapely.geometry.base import BaseGeometry
 
+from territorio_vivo.processing.zonas import AreaEstudo, construir_area_estudo
 from territorio_vivo.quality.errors import QualityError
 
 from .contrato import (
@@ -72,16 +72,6 @@ class Grade:
             "transformacao": list(self.transform)[:6],
             "limites": list(self.limites),
         }
-
-
-@dataclass(frozen=True)
-class AreaEstudo:
-    """Território e área com buffer, ambos no CRS dos rasters."""
-
-    territorio: BaseGeometry
-    total: BaseGeometry
-    crs_metrico: str
-    buffer_m: float
 
 
 @contextmanager
@@ -169,20 +159,6 @@ def area_por_linha_m2(grade: Grade) -> np.ndarray:
         area, _ = geod.polygon_area_perimeter([x0, x1, x1, x0], [y0, y0, y1, y1])
         areas[linha] = abs(area)
     return areas
-
-
-def construir_area_estudo(
-    territorio: gpd.GeoSeries, buffer_m: float, crs_raster: CRS
-) -> AreaEstudo:
-    """Aplica o buffer no UTM local e leva as geometrias ao CRS do raster."""
-    crs_metrico = territorio.estimate_utm_crs()
-    total = territorio.to_crs(crs_metrico).buffer(buffer_m).to_crs(crs_raster)
-    return AreaEstudo(
-        territorio=territorio.to_crs(crs_raster).iloc[0],
-        total=total.iloc[0],
-        crs_metrico=crs_metrico.to_string(),
-        buffer_m=buffer_m,
-    )
 
 
 def exigir_cobertura(grade: Grade, area: AreaEstudo) -> None:

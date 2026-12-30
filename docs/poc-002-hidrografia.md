@@ -98,7 +98,7 @@ Uma linha por par TI/rótulo disponível. Campos: `codigo_ti`, `nome_hidrografic
 
 Os relatórios JSON informam a linhagem, as contagens e as ressalvas. O relatório de execução Gold contém um identificador de execução, datas UTC, tamanhos dos arquivos e tempo de processamento. A opção `--sha256` registra o hash dos insumos lidos diretamente da execução, útil para comparar versões.
 
-A etapa completa constrói as saídas em temporários e somente publica após a validação das duas etapas; uma falha de processamento preserva os produtos anteriores. A substituição é atômica por arquivo, não uma transação que abrange seis arquivos. Se houver interrupção do sistema durante a publicação, os arquivos podem pertencer a execuções diferentes. Reexecute o pipeline nesse caso. Não execute duas publicações concorrentes no mesmo destino. O relatório Gold é publicado por último.
+A etapa completa constrói as saídas em temporários e somente publica após a validação das duas etapas; uma falha de processamento preserva os produtos anteriores. A substituição é atômica por arquivo, não uma transação que abrange seis arquivos. Se houver interrupção do sistema durante a publicação, os arquivos podem pertencer a execuções diferentes. Reexecute o pipeline nesse caso. Não execute duas publicações concorrentes no mesmo destino. O relatório Gold é publicado por último e registra o SHA-256 dos produtos, o que permite detectar essa mistura.
 
 Há proteção contra sobrescrita direta, links simbólicos e links físicos que aliasem os insumos ou as saídas. A orquestração verifica se os insumos mudaram (tamanho, identidade e data de modificação) entre o início e o fim. Uma alteração sofisticada que restaure esses atributos pode passar despercebida; a opção de hash documenta a versão observada, mas não autentica sua origem.
 
@@ -123,5 +123,7 @@ lint-imports
 ### Execução nacional
 
 A execução completa de 27/12/2026 processou os 5.503.393 trechos em 66,4 s (Silver 28,5 s, Gold 37,9 s) e gerou 329.921 pares TI/trecho. Das 668 TIs, 650 têm drenagem mapeada. Os valores estão em `relatorio_execucao_hidrografia.json`.
+
+Em 29/12/2026, o pico de memória do processo caiu de cerca de 2,6 GB para 0,8 GB ao desligar o pré-carregamento (`pre_buffer`) na leitura do Parquet, com produtos idênticos; o tempo total ficou entre 61 e 67 s.
 
 Um perfil posterior com 11 dos 84 lotes da Silver indicou onde o tempo se concentra: compressão Zstandard e validação das geometrias na Silver; interseção exata e decodificação de WKB na Gold. São operações necessárias ao contrato de dados, por isso o algoritmo foi mantido.
