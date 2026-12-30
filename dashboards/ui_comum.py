@@ -16,6 +16,18 @@ import streamlit as st
 
 SEM_DADO = "Sem dado"
 
+# Documentação publicada: a dashboard não serve os arquivos do repositório.
+REPOSITORIO = "https://github.com/laradiarra/territorio-vivo/blob/main/"
+
+
+def url_documento(caminho: str) -> str:
+    return REPOSITORIO + caminho
+
+
+def link_documento(caminho: str) -> str:
+    """Link Markdown para um arquivo de `docs/`."""
+    return f"[{caminho}]({url_documento(caminho)})"
+
 # Zonas das análises de interior e entorno.
 NOMES_ZONA = {"interior": "Interior da TI", "entorno": "Entorno"}
 

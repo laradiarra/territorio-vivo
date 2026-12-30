@@ -100,7 +100,7 @@ Depois de republicar a PoC 001 ou a 002, execute `--etapa gold`: a Gold de água
 - **Geometrias diferentes.** O MapBiomas agrega sobre os limites que utiliza (categoria "Terras Indígenas (FUNAI, 2026)"); as proporções dividem pela área calculada a partir do Shapefile local. Os limites podem divergir. Na cópia analisada, nenhum registro tem área de água maior que a área da TI.
 - **Dupla contagem.** Há 124 pares de TIs com sobreposição superior a 1 ha (cerca de 793 mil ha somando as interseções par a par). Totais nacionais podem contar a mesma água mais de uma vez.
 - **Bases pequenas** geram percentuais muito altos (máximo observado de cerca de 8.550%). Leia junto com a variação em hectares.
-- **Sensibilidade ao período.** A comparação usa dois quinquênios e não é um teste de tendência. A soma nacional cai de forma abrupta entre 1999 e 2000; a causa não foi investigada.
+- **Sensibilidade ao período.** A comparação usa dois quinquênios e não é um teste de tendência. A soma nacional cai de forma abrupta entre 1999 e 2000 (de 10.153 para 7.289 km², cerca de 28%). É uma questão metodológica ainda não esclarecida: a causa não foi investigada e nenhuma é atribuída. A variação entre 1985–1989 e 2021–2025 compara períodos dos dois lados dessa mudança.
 - A correspondência por código foi conferida: apenas 2 nomes diferem entre MapBiomas e Funai.
 
 ## Fonte e atribuição

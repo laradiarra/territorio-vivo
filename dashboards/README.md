@@ -1,6 +1,6 @@
 # Dashboard local de água, hidrografia, cobertura da terra e alertas
 
-A dashboard permite explorar a drenagem da ANA BHO6, a superfície de água do MapBiomas as mudanças de cobertura da terra e os alertas de desmatamento nas Terras Indígenas da Funai. Ela lê os arquivos das PoCs 002 a 005 e a Silver territorial da PoC 001; abrir ou atualizar a dashboard não reexecuta o pipeline.
+A dashboard permite explorar a drenagem da ANA BHO6, a superfície de água do MapBiomas, as mudanças de cobertura da terra e os alertas de desmatamento nas Terras Indígenas da Funai. Ela lê os arquivos das PoCs 002 a 005 e a Silver territorial da PoC 001; abrir ou atualizar a dashboard não reexecuta o pipeline.
 
 ## Requisitos e execução
 
@@ -40,13 +40,13 @@ data/gold/agua/indicadores_agua_territorial.parquet
 data/silver/mapbiomas/relatorio_qualidade_superficie_agua.json
 ```
 
-Opcionais, para a aba de cobertura da terra (`python -m territorio_vivo.cobertura_terra`), uma subpasta por análise:
+Opcionais, para a página de cobertura da terra (`python -m territorio_vivo.cobertura_terra`), uma subpasta por análise:
 
 ```text
 data/gold/cobertura_terra/<análise>/   # tabelas, GeoTIFF e relatório de execução
 ```
 
-Opcionais, para a aba de alertas (`python -m territorio_vivo.alertas_desmatamento`), uma subpasta por análise:
+Opcionais, para a página de monitoramento ambiental (`python -m territorio_vivo.alertas_desmatamento`), uma subpasta por análise:
 
 ```text
 data/gold/alertas/<análise>/            # tabelas, geometrias e relatório de execução
@@ -64,20 +64,43 @@ Não é necessário executar o pipeline apenas para reiniciar ou atualizar a int
 
 Se o pipeline publicar novos arquivos com a dashboard aberta, a próxima interação já lê a versão nova: o cache considera a data de modificação de cada arquivo. Se os indicadores e os trechos de uma TI divergirem na contagem, a dashboard mostra um aviso, pois os arquivos podem vir de execuções diferentes.
 
-## Abas
+## Páginas
 
-A terra indígena escolhida na barra lateral define apenas a aba **Terra indígena** (e o valor inicial da comparação).
+A navegação fica na barra lateral. Só a página escolhida é executada, e cada endereço pode ser aberto diretamente.
 
-| Aba | Drenagem | Superfície de água |
-|---|---|---|
-| Panorama nacional | Cobertura, TIs sem trecho, maiores extensões | Totais, série anual, mapa de variação, maiores reduções e aumentos |
-| Terra indígena | Indicadores, mapa, nomes e trechos | Indicadores, série anual e quinquênios |
-| Comparação entre TIs | Barras e tabela (até oito TIs) | Séries anuais e tabela, com o mesmo seletor |
-| Qualidade e método | Completude e ressalvas | Cobertura, zeros e TIs sem registro |
+| Grupo | Página | Endereço | Conteúdo | Abrangência |
+|---|---|---|---|---|
+| Explorar | Panorama nacional | `/` | Contagens, mapa das TIs, síntese hídrica, cobertura das fontes | Nacional |
+| Explorar | Territórios | `/territorios` | Uma TI: drenagem (mapa, nomes, trechos) ou superfície de água | Nacional |
+| Explorar | Comparação territorial | `/comparacao_territorial` | Até oito TIs; gráficos a partir de duas | Nacional |
+| Analisar | Recursos hídricos | `/recursos_hidricos` | Totais de drenagem ou de água, mapa de variação e série anual | Nacional |
+| Analisar | Uso e cobertura da terra | `/uso_e_cobertura` | Interior e entorno, mapa das mudanças, composição, transições | Estudo piloto |
+| Analisar | Monitoramento ambiental | `/monitoramento_ambiental` | Alertas de desmatamento: indicadores, mapa e séries | Estudo piloto |
+| Conhecer | Fontes e metodologia | `/fontes_e_metodologia` | Fontes, abrangência e leitura dos resultados | — |
+| Conhecer | Qualidade dos dados | `/qualidade_dos_dados` | Situação das publicações e limitações | — |
+| Conhecer | Sobre o projeto | `/sobre_o_projeto` | Escopo e estágio atual | — |
+
+Cada filtro fica na página que ele altera e mantém o valor enquanto se navega pelo menu ou pelos links internos. Recarregar o navegador ou digitar um endereço recomeça com os valores padrão. As decisões estão no [ADR 003](../docs/decisoes/003-arquitetura-da-informacao.md).
+
+Em cada página temática, os indicadores vêm primeiro, seguidos de mapas e gráficos. Tabelas, exportações e metodologia ficam em blocos recolhidos; as ressalvas necessárias à leitura continuam visíveis.
+
+## Exploração interativa
+
+| Onde | Ação | Efeito | Sem usar o mapa |
+|---|---|---|---|
+| Panorama nacional | Clicar em uma TI | Resumo e botão **Abrir em Territórios**, que leva a TI já selecionada | Busca por nome ou código |
+| Territórios e Recursos hídricos | Clicar em um trecho | Aproxima o trecho e mostra os atributos; um botão volta ao enquadramento da TI | Campo de código ou linha da tabela |
+| Territórios | Filtrar trechos por nome e ordem | Tabela e CSV passam a conter a consulta | — |
+| Comparação territorial | Alternar a medida | Um gráfico por medida de drenagem ou de água | — |
+| Monitoramento ambiental | Filtrar ano e zona | Seção **Explorar um recorte**: indicadores, mapa, gráficos, registros e CSV | — |
+| Monitoramento ambiental | Clicar em um alerta | Atributos e aproximação | Linha da tabela de registros |
+| Uso e cobertura da terra | Escolher categorias de transição | Mapa, valores, transições que as compõem e CSV | Controles (a imagem não é clicável) |
+
+Alertas e trechos ocupam poucos pixels: aproxime o mapa ou use a tabela. Sem aceleração gráfica, o navegador pode ignorar cliques em mapas grandes. Decisões e limitações no [ADR 004](../docs/decisoes/004-interatividade-analitica.md).
 
 ## Uso e cobertura da terra
 
-A aba é independente da barra lateral: a análise é escolhida na própria aba. Ela mostra identificação, indicadores de interior e entorno, composição por classe (cores da legenda oficial), variações absolutas, matriz e ranking de transições, mapa das mudanças e o CSV dos indicadores.
+A análise é escolhida na própria página. Ela mostra identificação, indicadores de interior e entorno, composição por classe (cores da legenda oficial), variações absolutas, matriz e ranking de transições, mapa das mudanças e o CSV dos indicadores.
 
 - **Nada é recalculado.** Áreas e percentuais vêm da Gold; a interface apenas filtra, ordena, rearranja e formata.
 - **Entorno.** A tela informa a sobreposição com outras TIs medida pela Gold da própria análise. Análises geradas antes desse cálculo pedem a reexecução do pipeline.
@@ -93,21 +116,24 @@ Na tela, números seguem o padrão brasileiro. A tabela de trechos usa o formato
 
 ## Alertas de desmatamento
 
-A aba também é independente da barra lateral. Mostra território, período, entorno e data da exportação; alertas distintos, interseções e alertas nas duas zonas; comparação absoluta e proporcional; série anual de quantidade e área; vetores de pressão; mapa com filtros de ano e zona (o tooltip traz código, datas, vetor e área intersectada) e quatro CSV. Os filtros do mapa não alteram os indicadores. Nada é recalculado na interface. Metodologia e ressalvas na [documentação da PoC 005](../docs/poc-005-alertas.md).
+A análise é escolhida na própria página. Ela mostra território, período, entorno e data da exportação; alertas distintos, interseções e alertas nas duas zonas; comparação absoluta e proporcional; série anual de quantidade e área; vetores de pressão; mapa com filtros de ano e zona (o tooltip traz código, datas, vetor e área intersectada) e a exportação em CSV. Os indicadores de **Período completo** vêm da Gold e não mudam com os filtros. A seção **Explorar um recorte** recalcula contagens e áreas para os anos e zonas escolhidos, com as mesmas funções do pipeline, sem somar áreas sobrepostas. Metodologia e ressalvas na [documentação da PoC 005](../docs/poc-005-alertas.md).
 
 ## Disponibilidade e consistência
 
-Sem a Gold da hidrografia, as abas que dependem dela mostram como gerá-la e as de cobertura e alertas continuam funcionando. Nas quatro análises, a tela avisa quando os arquivos não correspondem aos hashes do relatório (publicação incompleta); em cobertura e alertas, também quando o limite territorial mudou depois da análise.
+Sem a Gold da hidrografia, as páginas que dependem dela mostram como gerá-la e as de cobertura e alertas continuam funcionando. Nas quatro análises, a tela avisa quando os arquivos não correspondem aos hashes do relatório (publicação incompleta); em cobertura e alertas, também quando o limite territorial mudou depois da análise.
 
 ## Organização do código
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `app.py` | Página, seleção e abas. |
+| `app.py` | Configuração e navegação. |
+| `contexto.py` | Caminhos, registro das páginas, filtros persistentes e dados compartilhados. |
+| `paginas/` | Uma página por arquivo; compõem os painéis. |
 | `painel_hidrografia.py` | Visões da drenagem. |
 | `painel_agua.py` e `mapa_agua.py` | Visões e mapa da superfície de água. |
 | `painel_cobertura.py` e `mapa_cobertura.py` | Visões e mapa da cobertura da terra. |
 | `painel_alertas.py` e `mapa_alertas.py` | Visões e mapa dos alertas. |
+| `recorte_alertas.py` | Indicadores de um recorte de anos e zonas, com as funções da Gold. |
 | `ui_comum.py` | Formatação, rótulos, exportação e conferências de consistência. |
 | `design_system/` e `assets/` | Aparência: tokens, componentes, gráficos e mapas. Ver [design system](../docs/design-system.md). |
 
@@ -123,21 +149,35 @@ O mapa base (CARTO) requer acesso à internet.
 
 ## Desempenho
 
-O Streamlit reexecuta o app inteiro a cada interação, inclusive as abas não visíveis. Por isso leituras, caminhos e o GeoJSON nacional ficam em cache, invalidado pela data de modificação dos arquivos. Medições locais com `AppTest` sobre os dados reais, em 28/12/2026, sem contar o desenho no navegador (TIs pequenas; antes = versão anterior da consolidação):
+O Streamlit reexecuta a página atual a cada interação. Leituras, caminhos e o GeoJSON nacional ficam em cache, invalidado pela data de modificação dos arquivos. Medições locais com `AppTest` sobre os dados reais, em 30/12/2026, sem contar o desenho no navegador:
+
+| Medida | Página única com abas | Páginas separadas |
+|---|---:|---:|
+| Carga inicial | 3,7–4,5 s | 3,6–4,1 s |
+| Nova execução | 0,28–0,35 s | 0,01–0,09 s |
+| Mapas montados por execução | 4 | no máximo 1 |
+| JSON de mapas por execução | 1.782 KB | até 784 KB |
+| Gráficos, tabelas e downloads por execução | 15, 16 e 11 | até 4, 2 e 4 |
+
+A carga inicial quase não muda porque é dominada pela importação das bibliotecas e pela primeira preparação do mapa nacional.
+
+Na revisão da PoC 002, a TI com mais trechos (22.681) enviava 7,3 MB ao mapa e levava cerca de 0,5 s por execução em cache.
+
+Com a interatividade analítica (30/12/2026, mesma máquina e método, duas rodadas):
 
 | Medida | Antes | Depois |
 |---|---:|---:|
-| Carga inicial | 3,8 s | 3,3 s |
-| Nova execução | 0,19 s | 0,20 s |
-| Troca de TI | 0,46 s | 0,30–0,35 s |
-| JSON do mapa nacional de água | 4,1 MB | 0,73 MB |
+| Carga inicial | 3,5–3,9 s | 3,5–3,6 s |
+| Nova execução, monitoramento ambiental | 0,09 s | 0,11 s |
+| Nova execução, uso e cobertura | 0,05 s | 0,07 s |
+| JSON do mapa nacional | 700 KB | 713 KB |
 
-Na revisão da PoC 002, a TI com mais trechos (22.681) enviava 7,3 MB ao mapa e levava cerca de 0,5 s por execução em cache.
+Interações, com uma execução cada: selecionar uma TI no panorama, 0,13 s; calcular um recorte novo de alertas, 0,14–0,17 s; abrir a TI Yanomami em Territórios, 0,83 s.
 
 ## Testes
 
 ```powershell
-python -m pytest -q -W error tests/test_dashboard_hidrografia.py tests/test_dashboard_cobertura.py tests/test_dashboard_alertas.py tests/test_design_system.py
+python -m pytest -q -W error tests/test_dashboard_hidrografia.py tests/test_dashboard_cobertura.py tests/test_dashboard_alertas.py tests/test_design_system.py tests/test_navegacao.py tests/test_interatividade.py
 ```
 
 Os testes usam dados sintéticos e são pulados quando o Streamlit não está instalado.

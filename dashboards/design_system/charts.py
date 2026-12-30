@@ -52,16 +52,28 @@ def grafico_anual(
 
 def grafico_barras(
     dados: pd.DataFrame, categoria: str, valor: str, titulo: str, *,
-    ordem: str | None = "-x", casas: int = 1, tom: str = tokens.AGUA,
+    ordem: str | None = "-x", casas: int = 1, tom: str = tokens.AGUA, rotular: bool = False,
 ) -> None:
     """Barras horizontais; `ordem=None` preserva a ordem das linhas."""
     dicas = dados[[categoria, valor]].assign(texto=dados[valor].map(lambda v: formatar(v, casas)))
-    st.altair_chart(
-        alt.Chart(dicas).mark_bar(color=tom, cornerRadiusEnd=4).encode(
-            x=alt.X(field=valor, type="quantitative", title=titulo, axis=eixo_numerico()),
-            y=alt.Y(field=categoria, type="nominal", sort=ordem, title=None, axis=alt.Axis(labelLimit=320)),
-            tooltip=[alt.Tooltip(field=categoria, type="nominal", title="Item"),
-                     alt.Tooltip(field="texto", type="nominal", title=titulo)],
-        ),
-        width="stretch",
+    escala = alt.Undefined
+    if rotular and len(dicas):
+        # Folga à direita para o número não ser cortado; o eixo continua partindo do zero.
+        minimo, maximo = min(float(dicas[valor].min()), 0), max(float(dicas[valor].max()), 0)
+        vao = (maximo - minimo) or 1
+        escala = alt.Scale(domain=[minimo - (0.18 * vao if minimo < 0 else 0), maximo + 0.18 * vao])
+    base = alt.Chart(dicas).encode(
+        x=alt.X(field=valor, type="quantitative", title=titulo, axis=eixo_numerico(), scale=escala),
+        y=alt.Y(field=categoria, type="nominal", sort=ordem, title=None, axis=alt.Axis(labelLimit=320)),
+        tooltip=[alt.Tooltip(field=categoria, type="nominal", title="Item"),
+                 alt.Tooltip(field="texto", type="nominal", title=titulo)],
     )
+    grafico = base.mark_bar(color=tom, cornerRadiusEnd=4)
+    if rotular:
+        # Um zero não tem barra: o número o distingue de um território sem registro.
+        negativo = alt.datum[valor] < 0
+        grafico += base.mark_text(dx=4, align="left", color=tokens.TEXT_PRIMARY).transform_filter(
+            ~negativo).encode(text="texto:N")
+        grafico += base.mark_text(dx=-4, align="right", color=tokens.TEXT_PRIMARY).transform_filter(
+            negativo).encode(text="texto:N")
+    st.altair_chart(grafico, width="stretch")

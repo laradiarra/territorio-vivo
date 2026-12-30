@@ -14,17 +14,27 @@ import streamlit as st
 from design_system import tokens
 from design_system.charts import cor_zona, eixo_numerico
 from design_system.components import (
-    Indicador, barra_de_filtros, cabecalho_pagina, cabecalho_secao, estado, ficha,
-    grupo_indicadores, metadados, nota_metodologica, tabela, titulo_componente,
+    Indicador,
+    cabecalho_secao,
+    estado,
+    ficha,
+    fundamentacao,
+    grupo_indicadores,
+    mapa_e_leitura,
+    metadados,
+    nota_metodologica,
+    tabela,
+    titulo_componente,
 )
+from contexto import botao_limpar, filtro, visao
 from mapa_cobertura import render_mapa
 from territorio_vivo.cobertura_terra.contrato import (
-    COBERTURA_FILE, GOLD_FILES, GOLD_REPORT, INDICADORES_FILE,
-    MAPA_FILE, TRANSICOES_FILE, VARIACAO_FILE, ZONAS,
+    CATEGORIAS_MUDANCA, CLASSE_MANTIDA, COBERTURA_FILE, GOLD_FILES, GOLD_REPORT, INDICADORES_FILE,
+    MAPA_FILE, MUDANCAS_DESTACADAS, OUTRAS_TRANSICOES, TRANSICOES_FILE, VARIACAO_FILE, ZONAS,
 )
 from ui_comum import (
     NOMES_ZONA, aviso_entorno, avisos_de_consistencia, baixar_csv, estilizar, formatar,
-    listar_analises, preparar, versao,
+    link_documento, listar_analises, preparar, versao,
 )
 
 TOP_TRANSICOES = 10
@@ -56,36 +66,40 @@ def tabela_exportacao(indicadores: pd.DataFrame, colecao: str) -> pd.DataFrame:
 
 
 def _identificacao(analise: dict) -> None:
-    cabecalho_pagina(f"{analise['nome_ti']} — {analise['ano_inicial']} e {analise['ano_final']}")
     ficha([
         ("Código da TI", analise["codigo_ti"]),
         ("Coleção MapBiomas", analise["colecao"].rsplit(" - ", 1)[-1]),
         ("Anos analisados", f"{analise['ano_inicial']} × {analise['ano_final']}"),
         ("Entorno (buffer)", formatar(analise["buffer_m"] / 1000, 1, " km")),
     ])
+
+
+def _indicadores(indicadores: pd.DataFrame) -> None:
+    linhas = indicadores.set_index("zona")
+    with st.container(horizontal=True, gap="medium"):
+        for zona in ZONAS:
+            linha = linhas.loc[zona]
+            with st.container(width=tokens.LARGURA_GRUPO_ZONA, border=True):
+                grupo_indicadores([
+                    Indicador("Área analisada (ha)", formatar(linha["area_analisada_ha"], 0)),
+                    Indicador("Área alterada (ha)", formatar(linha["area_alterada_ha"], 0)),
+                    Indicador("Classe alterada", formatar(linha["percentual_area_alterada"], 2, "%")),
+                ], titulo=NOMES_ZONA[zona], largura=tokens.LARGURA_INDICADOR_COMPACTO)
+
+
+def _leitura(analise: dict, indicadores: pd.DataFrame) -> None:
+    """Ao lado do mapa: ressalvas essenciais e medidas complementares da Gold."""
+    linhas = indicadores.set_index("zona")
     nota_metodologica((
         aviso_entorno(analise.get("sobreposicao_entorno")),
         "“Classe mantida” indica a mesma classe nos dois anos observados; não comprova conservação "
         "ambiental nem exclui mudanças intermediárias.",
         "As diferenças entre interior e entorno são descritivas e não demonstram causa.",
     ))
-
-
-def _indicadores(analise: dict, indicadores: pd.DataFrame) -> None:
-    cabecalho_secao("Interior e entorno")
-    linhas = indicadores.set_index("zona")
-    for zona in ZONAS:
-        linha = linhas.loc[zona]
-        grupo_indicadores([
-            Indicador("Área analisada (ha)", formatar(linha["area_analisada_ha"], 0)),
-            Indicador("Área alterada (ha)", formatar(linha["area_alterada_ha"], 0)),
-            Indicador("Classe alterada", formatar(linha["percentual_area_alterada"], 2, "%")),
-        ], titulo=NOMES_ZONA[zona])
-    metadados(
-        fonte=analise["colecao"],
-        recorte=f"{analise['ano_inicial']} e {analise['ano_final']}",
-        territorio=f"{analise['nome_ti']} ({analise['codigo_ti']}) e entorno",
-        metodo=METODO,
+    grupo_indicadores(
+        [Indicador(f"Classe mantida · {NOMES_ZONA[z]} (ha)",
+                   formatar(linhas.at[z, "area_classe_mantida_ha"], 0)) for z in ZONAS],
+        largura=tokens.LARGURA_GRUPO_ZONA // 2,
     )
     if linhas["area_sem_dados_ha"].gt(0).any():
         st.warning(
@@ -95,11 +109,78 @@ def _indicadores(analise: dict, indicadores: pd.DataFrame) -> None:
             )
             + "."
         )
-    colunas = ["zona", "area_analisada_ha", "area_alterada_ha", "area_classe_mantida_ha",
-               "percentual_area_alterada"]
-    casas = {c: 2 for c in colunas[1:]}
-    por_zona = indicadores.assign(zona=indicadores["zona"].map(NOMES_ZONA))
-    tabela(estilizar(por_zona, colunas, casas))
+    metadados(
+        fonte=analise["colecao"],
+        recorte=f"{analise['ano_inicial']} e {analise['ano_final']}",
+        territorio=f"{analise['nome_ti']} ({analise['codigo_ti']}) e entorno",
+    )
+
+
+def categoria_das_transicoes(transicoes: pd.DataFrame) -> pd.Series:
+    """Categoria do mapa de cada par origem → destino, pela mesma regra que gerou o GeoTIFF."""
+    destacadas = {par: codigo for codigo, par in MUDANCAS_DESTACADAS.items()}
+    return pd.Series(
+        [CLASSE_MANTIDA if mantida else destacadas.get((o, d), OUTRAS_TRANSICOES)
+         for o, d, mantida in zip(transicoes["classe_origem"], transicoes["classe_destino"],
+                                  transicoes["classe_mantida"])],
+        index=transicoes.index,
+    )
+
+
+def valores_das_categorias(transicoes: pd.DataFrame, categorias: list[int]) -> pd.DataFrame:
+    """Hectares por categoria e zona; as transições são exclusivas entre si."""
+    dados = transicoes.assign(categoria=categoria_das_transicoes(transicoes))
+    somas = dados.groupby(["categoria", "zona"])["area_ha"].sum()
+    return pd.DataFrame(
+        {NOMES_ZONA[z]: [float(somas.get((c, z), 0.0)) for c in categorias] for z in ZONAS},
+        index=pd.Index([CATEGORIAS_MUDANCA[c][0] for c in categorias], name="Categoria"),
+    )
+
+
+def _categorias_escolhidas(analise: dict, transicoes: pd.DataFrame, categorias: list[int]) -> None:
+    titulo_componente("Valores das categorias escolhidas (ha)")
+    if not categorias:
+        st.write("Nenhuma categoria escolhida.")
+        return
+    tabela(valores_das_categorias(transicoes, categorias).map(lambda v: formatar(v, 2)).reset_index())
+    recorte = transicoes.assign(categoria=categoria_das_transicoes(transicoes))
+    recorte = recorte[recorte["categoria"].isin(categorias)].sort_values(
+        ["zona", "area_ha"], ascending=[True, False])
+    exportar = recorte.assign(
+        zona=recorte["zona"].map(NOMES_ZONA),
+        categoria=recorte["categoria"].map(lambda c: CATEGORIAS_MUDANCA[c][0]),
+    )
+    colunas = ["zona", "categoria", "nome_origem", "nome_destino", "area_ha"]
+    with st.expander("Transições que compõem as categorias"):
+        st.caption(f"{formatar(len(exportar), 0)} registros da Gold.")
+        tabela(estilizar(exportar, colunas, {"area_ha": 2}))
+        baixar_csv(
+            f"Baixar transições escolhidas (CSV, {formatar(len(exportar), 0)} registros)",
+            preparar(exportar, colunas),
+            f"transicoes_ti_{analise['codigo_ti']}_{analise['ano_inicial']}_{analise['ano_final']}.csv",
+            "download_cobertura_categorias",
+        )
+
+
+def _detalhamento(analise: dict, indicadores: pd.DataFrame, cobertura: pd.DataFrame) -> None:
+    with st.expander("Tabelas e exportação"):
+        titulo_componente("Indicadores por zona")
+        colunas = ["zona", "area_analisada_ha", "area_alterada_ha", "area_classe_mantida_ha",
+                   "percentual_area_alterada"]
+        por_zona = indicadores.assign(zona=indicadores["zona"].map(NOMES_ZONA))
+        tabela(estilizar(por_zona, colunas, {c: 2 for c in colunas[1:]}))
+        baixar_csv(
+            "Baixar indicadores de cobertura (CSV)",
+            tabela_exportacao(indicadores, analise["colecao"]),
+            f"indicadores_cobertura_ti_{analise['codigo_ti']}_{analise['ano_inicial']}_"
+            f"{analise['ano_final']}.csv",
+            "download_cobertura",
+        )
+        titulo_componente("Áreas por classe e ano")
+        colunas = ["zona", "ano", "nome_classe", "area_ha", "percentual_zona_mapeada",
+                   "status_observacao"]
+        areas = cobertura.assign(zona=cobertura["zona"].map(NOMES_ZONA), ano=cobertura["ano"].astype(str))
+        tabela(estilizar(areas, colunas, {"area_ha": 2, "percentual_zona_mapeada": 2}))
 
 
 def _escala_classes(classes: list[dict]) -> alt.Scale:
@@ -133,11 +214,6 @@ def _composicao(analise: dict, cobertura: pd.DataFrame) -> None:
         ),
         width="stretch",
     )
-    with st.expander("Consultar áreas por classe e ano"):
-        colunas = ["zona", "ano", "nome_classe", "area_ha", "percentual_zona_mapeada",
-                   "status_observacao"]
-        areas = cobertura.assign(zona=cobertura["zona"].map(NOMES_ZONA), ano=cobertura["ano"].astype(str))
-        tabela(estilizar(areas, colunas, {"area_ha": 2, "percentual_zona_mapeada": 2}))
 
 
 def _variacoes(analise: dict, variacao: pd.DataFrame) -> None:
@@ -243,7 +319,9 @@ def render(gold: Path, territorios: Path) -> None:
                                  "Execute `python -m territorio_vivo.cobertura_terra`.")
         return
 
-    escolha = st.selectbox("Análise disponível", list(analises), key="cobertura_analise")
+    coluna, _ = st.columns([2, 1])
+    escolha = coluna.selectbox("Análise disponível", list(analises),
+                               key=filtro("cobertura_analise", next(iter(analises)), list(analises)))
     analise = analises[escolha]
     try:
         tabelas = carregar_analise(analise)
@@ -251,30 +329,42 @@ def render(gold: Path, territorios: Path) -> None:
         _identificacao(analise)
         for aviso in avisos_de_consistencia(analise["pasta"], analise, territorios):
             estado("inconsistente", aviso)
-        _indicadores(analise, indicadores)
-        baixar_csv(
-            "Baixar indicadores de cobertura (CSV)",
-            tabela_exportacao(indicadores, analise["colecao"]),
-            f"indicadores_cobertura_ti_{analise['codigo_ti']}_{analise['ano_inicial']}_"
-            f"{analise['ano_final']}.csv",
-            "download_cobertura",
-        )
-        _composicao(analise, tabelas[COBERTURA_FILE])
-        _variacoes(analise, tabelas[VARIACAO_FILE])
-
-        cabecalho_secao("Transições entre classes")
-        filtro, _ = barra_de_filtros([1, 1])
-        zona = filtro.radio("Zona", list(ZONAS), format_func=NOMES_ZONA.get, horizontal=True,
-                            key="cobertura_zona")
-        transicoes = tabelas[TRANSICOES_FILE]
-        transicoes = transicoes[transicoes["zona"] == zona]
-        if transicoes.empty:
-            estado("sem_cobertura", "Zona sem pixels válidos nos dois anos.")
-        else:
-            _matriz(analise, transicoes)
-            _ranking(transicoes)
+        _indicadores(indicadores)
 
         cabecalho_secao("Onde as classes mudaram")
-        render_mapa(analise["pasta"] / MAPA_FILE, territorios, analise["codigo_ti"])
+        botao_limpar("cobertura_categorias", "cobertura_opacidade", "cobertura_limite",
+                     chave="limpar_cobertura")
+        mapa, lateral = mapa_e_leitura("cobertura")
+        with mapa:
+            categorias = render_mapa(analise["pasta"] / MAPA_FILE, territorios, analise["codigo_ti"])
+        with lateral:
+            _leitura(analise, indicadores)
+        _categorias_escolhidas(analise, tabelas[TRANSICOES_FILE], categorias)
+
+        cabecalho_secao("Exploração")
+        escolhida = visao("cobertura_visao", "Visão", ["Composição", "Variação por classe", "Transições"])
+        if escolhida == "Composição":
+            _composicao(analise, tabelas[COBERTURA_FILE])
+        elif escolhida == "Variação por classe":
+            _variacoes(analise, tabelas[VARIACAO_FILE])
+        else:
+            zona = st.radio("Zona", list(ZONAS), format_func=NOMES_ZONA.get, horizontal=True,
+                            key=filtro("cobertura_zona", ZONAS[0], list(ZONAS)))
+            transicoes = tabelas[TRANSICOES_FILE]
+            transicoes = transicoes[transicoes["zona"] == zona]
+            if transicoes.empty:
+                estado("sem_cobertura", "Zona sem pixels válidos nos dois anos.")
+            else:
+                _matriz(analise, transicoes)
+                _ranking(transicoes)
+
+        _detalhamento(analise, indicadores, tabelas[COBERTURA_FILE])
+        with fundamentacao():
+            st.markdown(
+                f"Comparação pixel a pixel de {analise['ano_inicial']} e {analise['ano_final']} da "
+                f"{analise['colecao']}, no interior da TI e no entorno. Áreas calculadas sobre os pixels "
+                "válidos nos dois anos. Não são comparáveis aos alertas de desmatamento (outra fonte e outro "
+                f"método). Método completo em {link_documento(METODO)}."
+            )
     except (OSError, ValueError, KeyError) as exc:
         estado("falha", f"Não consegui ler os produtos de cobertura da terra: {exc}")

@@ -88,7 +88,7 @@ Do entorno, 27,1% está sobre outras TIs, onde há 48 das 113 interseções. Ale
 
 ### Testes e arquitetura
 
-Na verificação local de 29/12/2026 (Windows, Python 3.15), **302 testes passaram e 5 foram pulados** por restrições para criação de links simbólicos. Em uma cópia limpa, sem `data/`, com Python 3.12, foram 299 aprovados e 8 pulados, tanto com as versões mais recentes das dependências quanto com os pisos declarados. Os cinco contratos de importação foram mantidos. A CI está configurada para Linux e Windows. Após a adoção do design system, em 30/12/2026, a verificação local passou a 307 testes aprovados e 5 pulados.
+Na verificação local de 29/12/2026 (Windows, Python 3.15), **302 testes passaram e 5 foram pulados** por restrições para criação de links simbólicos. Em uma cópia limpa, sem `data/`, com Python 3.12, foram 299 aprovados e 8 pulados, tanto com as versões mais recentes das dependências quanto com os pisos declarados. Os cinco contratos de importação foram mantidos. A CI está configurada para Linux e Windows. Após a adoção do design system, em 30/12/2026, a verificação local passou a 307 testes aprovados e 5 pulados; depois da reorganização da navegação, no mesmo dia, a 316 aprovados e 5 pulados; com a interatividade analítica, a 332 aprovados e 5 pulados.
 
 A arquitetura da PoC 001:
 
@@ -231,17 +231,13 @@ As saídas ficam em `data/silver/alertas/` e `data/gold/alertas/`, em uma subpas
 python -m streamlit run dashboards/app.py
 ```
 
-Execute na raiz do projeto, para que o tema de `.streamlit/config.toml` seja aplicado. Abra o endereço indicado no terminal, normalmente `http://localhost:8501`. A aparência segue o [design system](docs/design-system.md). A dashboard oferece:
+Execute na raiz do projeto, para que o tema de `.streamlit/config.toml` seja aplicado. Abra o endereço indicado no terminal, normalmente `http://localhost:8501`. A aparência segue o [design system](docs/design-system.md). A navegação lateral tem três grupos:
 
-- **Panorama nacional:** drenagem e superfície de água, com mapa da variação histórica.
-- **Terra indígena:** indicadores, mapa, nomes e trechos da TI selecionada, além da sua série anual de água.
-- **Comparação entre TIs:** um único seletor de até oito territórios para drenagem e água.
-- **Uso e cobertura da terra:** interior e entorno, composição, transições, mapa das mudanças e CSV (PoC 004).
-- **Alertas de desmatamento:** interior e entorno, série anual, vetores de pressão, mapa dos alertas e CSV (PoC 005).
-- **Qualidade e método:** cobertura e limitações das fontes.
-- **Exportação:** CSV das tabelas exibidas.
+- **Explorar:** panorama nacional, consulta por terra indígena e comparação de até oito territórios.
+- **Analisar:** recursos hídricos (nacional), uso e cobertura da terra e monitoramento ambiental (estudos piloto, PoCs 004 e 005).
+- **Conhecer:** fontes e metodologia, qualidade dos dados e sobre o projeto.
 
-As abas são independentes: sem a PoC 003, a drenagem continua disponível; sem a PoC 002, as abas de cobertura e de alertas continuam funcionando. Se os arquivos de uma análise não corresponderem ao relatório da execução, ou se os limites territoriais mudarem, a tela avisa.
+As páginas são independentes: sem a PoC 003, a drenagem continua disponível; sem a PoC 002, as páginas de cobertura e de alertas continuam funcionando. Se os arquivos de uma análise não corresponderem ao relatório da execução, ou se os limites territoriais mudarem, a tela avisa. As tabelas podem ser exportadas em CSV.
 
 Atualizar ou reiniciar a dashboard não executa o pipeline. Para detalhes de instalação e uso, consulte o [README da dashboard](dashboards/README.md).
 
@@ -319,3 +315,5 @@ territorio-vivo/
 - [Segurança e riscos residuais](docs/seguranca.md)
 - [ADR 001: GeoParquet para a camada Silver](docs/decisoes/001-armazenamento-silver.md)
 - [ADR 002: publicação em lote e rastreabilidade](docs/decisoes/002-publicacao-e-rastreabilidade.md)
+- [ADR 003: arquitetura da informação da dashboard](docs/decisoes/003-arquitetura-da-informacao.md)
+- [ADR 004: interatividade analítica da dashboard](docs/decisoes/004-interatividade-analitica.md)

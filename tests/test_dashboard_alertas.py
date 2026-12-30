@@ -10,7 +10,7 @@ pytest.importorskip("streamlit", reason="Streamlit é opcional; necessário apen
 from territorio_vivo.alertas_desmatamento.contrato import INDICADORES_FILE  # noqa: E402
 from territorio_vivo.alertas_desmatamento.pipeline import run_pipeline  # noqa: E402
 from test_alertas_desmatamento import ALERTAS, ANALISE, gravar_fonte, insumos  # noqa: E402, F401
-from test_dashboard_hidrografia import _ficha, _notas, _run, project  # noqa: E402, F401
+from test_dashboard_hidrografia import _ficha, _ir, _notas, _run, project  # noqa: E402, F401
 
 
 def _publicar(project, insumos):
@@ -41,14 +41,13 @@ def _feicoes(app):
 
 
 def test_sem_gold_a_aba_orienta_e_o_restante_funciona(project):  # noqa: F811
-    app = _run(project)
-    assert "Alertas de desmatamento" in [t.label for t in app.tabs]
+    app = _run(project, "monitoramento_ambiental")
     assert any("territorio_vivo.alertas_desmatamento" in i.value for i in app.info)
-    assert "Trechos mapeados" in dict(_metricas(app))
+    assert "Trechos mapeados" in dict(_metricas(_ir(app, "territorios")))
 
 
 def test_identificacao_indicadores_e_avisos(project, pasta):  # noqa: F811
-    app = _run(project)
+    app = _run(project, "monitoramento_ambiental")
     metricas = _metricas(app)
     ficha = _ficha(app)
     assert ("Código da TI", "101") in ficha
@@ -75,17 +74,17 @@ def test_identificacao_indicadores_e_avisos(project, pasta):  # noqa: F811
 
 
 def test_mapa_filtra_por_ano_e_zona_e_descreve_o_alerta(project, pasta):  # noqa: F811
-    app = _run(project)
+    app = _run(project, "monitoramento_ambiental")
     assert len(_feicoes(app)) == 6
     propriedades = _feicoes(app)[0]["properties"]
     assert {"codigo", "deteccao", "publicacao", "vetor", "area", "zona"} <= propriedades.keys()
     assert "{codigo}" in json.dumps(_mapa(app), ensure_ascii=False) or propriedades["codigo"]
 
-    anos = next(m for m in app.multiselect if str(m.key).startswith("alertas_anos_"))
+    anos = next(m for m in app.multiselect if str(m.key).startswith("filtro_alertas_anos_"))
     anos.set_value([2021]).run()
     assert sorted(f["properties"]["codigo"] for f in _feicoes(app)) == [3, 4]
 
-    zonas = next(m for m in app.multiselect if str(m.key).startswith("alertas_zonas_"))
+    zonas = next(m for m in app.multiselect if str(m.key).startswith("filtro_alertas_zonas_"))
     zonas.set_value(["interior"]).run()
     assert _feicoes(app) == []
     assert not app.exception
@@ -94,7 +93,7 @@ def test_mapa_filtra_por_ano_e_zona_e_descreve_o_alerta(project, pasta):  # noqa
 def test_periodo_sem_alertas_nao_derruba_a_aba(project, insumos, tmp_path):  # noqa: F811
     insumos["fonte_path"] = gravar_fonte(tmp_path / "vazio", [ALERTAS[-1]])
     _publicar(project, insumos)
-    app = _run(project)
+    app = _run(project, "monitoramento_ambiental")
     assert ("Alertas distintos", "0") in _metricas(app)
     assert _feicoes(app) == []
     assert not [e for e in app.error if "alertas" in e.value]
@@ -102,13 +101,13 @@ def test_periodo_sem_alertas_nao_derruba_a_aba(project, insumos, tmp_path):  # n
 
 def test_produto_corrompido_nao_derruba_a_dashboard(project, pasta):  # noqa: F811
     (pasta / INDICADORES_FILE).write_bytes(b"corrompido")
-    app = _run(project)
+    app = _run(project, "monitoramento_ambiental")
     assert any("produtos de alertas" in e.value for e in app.error)
-    assert "Trechos mapeados" in dict(_metricas(app))
+    assert "Trechos mapeados" in dict(_metricas(_ir(app, "territorios")))
 
 
 def test_sem_hidrografia_as_abas_independentes_continuam(project, pasta):  # noqa: F811
     (project / "data/gold/hidrografia/indicadores_hidrograficos.parquet").unlink()
     app = _run(project)
     assert any("PoC 002" in e.value for e in app.error)
-    assert ("Alertas distintos", "5") in _metricas(app)
+    assert ("Alertas distintos", "5") in _metricas(_ir(app, "monitoramento_ambiental"))

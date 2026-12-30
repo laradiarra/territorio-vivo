@@ -18,7 +18,9 @@ A camada só apresenta: não lê a Silver, não calcula indicadores e não alter
 
 O `config.toml` repete parte dos tokens porque o Streamlit não lê Python. `tests/test_design_system.py` falha se os dois divergirem. O tema vale quando o app é iniciado na raiz do projeto.
 
-O CSS usa somente classes próprias (`tv-*`) e uma regra em `.stApp` para números tabulares. Nenhum seletor `data-testid`, nenhum JavaScript e nenhuma dependência nova.
+O CSS usa classes próprias (`tv-*`) e uma regra em `.stApp` para números tabulares. A única exceção aos seletores `data-testid` empilha mapa e notas abaixo de 1200 px ([ADR 003](decisoes/003-arquitetura-da-informacao.md)). Não há JavaScript nem dependência nova.
+
+A marca provisória (`assets/marca.svg`, só texto) aparece no topo da barra lateral; recolhida, vira o ícone da aba.
 
 ## Cores
 
@@ -68,8 +70,8 @@ Títulos em Manrope, texto em Inter e códigos em IBM Plex Mono **quando instala
 
 | Elemento | Tamanho |
 |---|---|
-| Marca (`h1`) | 24 px |
-| Título de página (`h2`) | 30 px |
+| Título de página (`h1`) | 30 px |
+| Título secundário (`h2`) | 24 px |
 | Seção (`h3`) | 22 px |
 | Componente (`h4`) | 17 px |
 | Texto | 15 px |
@@ -78,20 +80,21 @@ Títulos em Manrope, texto em Inter e códigos em IBM Plex Mono **quando instala
 
 ## Espaçamento e geometria
 
-Escala de 4, 8, 12, 16, 24, 32 e 48 px (`--tv-space-1` a `--tv-space-7`). Raio de 6 px, contornos de 1 px, sem sombras. Os indicadores têm 220 px de largura e quebram a linha quando falta espaço, em vez de truncar o valor.
+Escala de 4, 8, 12, 16, 24, 32 e 48 px (`--tv-space-1` a `--tv-space-7`). Raio de 6 px, contornos de 1 px, sem sombras. Os indicadores têm 220 px de largura (135 px dentro dos cartões por zona) e quebram a linha quando falta espaço, em vez de truncar o valor.
 
 ## Componentes
 
 | Componente | Quando usar |
 |---|---|
-| `cabecalho_aplicacao`, `cabecalho_pagina`, `cabecalho_secao`, `titulo_componente` | Hierarquia de títulos. |
+| `cabecalho_pagina`, `cabecalho_secao`, `titulo_componente` | Hierarquia de títulos; o cabeçalho de página mostra a abrangência. |
+| `mapa_e_leitura` | Mapa (2/3) com notas ao lado; empilha em telas médias. |
+| `fundamentacao` | Método, fontes e limitações, recolhidos ao fim da página. |
 | `Indicador`, `grupo_indicadores` | Medidas. O nome ou o valor traz a unidade. |
 | `indicador_variacao` | Mudanças: sinal explícito e "Aumento", "Redução" ou "Sem mudança". |
 | `ficha` | Atributos que identificam a análise e não são medidas. |
 | `metadados` | Fonte, recorte, território e método de um grupo de indicadores. |
 | `nota_metodologica` | Ressalvas necessárias à leitura, sempre visíveis. |
 | `estado` | Ausências e falhas (tabela abaixo). |
-| `barra_de_filtros` | Filtros que governam o bloco logo abaixo. |
 | `tabela` | Tabelas com largura total e sem índice. |
 | `ui_comum.baixar_csv` | Exportação, com proteção contra fórmulas. |
 
@@ -130,6 +133,7 @@ O limite da TI usa um tom escuro do violeta territorial para se separar da água
 | Situação | Como aparece |
 |---|---|
 | Valor observado igual a zero | Número `0` no indicador; não é um estado |
+| Filtros sem resultado | `estado("sem_resultado")`, sem atribuir a ausência à fonte |
 | Sem cobertura ou registro na fonte | `estado("sem_cobertura")`; valores ausentes como "Sem dado", "Sem registro" ou "—" |
 | Análise não processada | `estado("nao_processado")`, com o comando |
 | Arquivo indisponível | `estado("indisponivel")` |
@@ -152,14 +156,13 @@ A dashboard não sabe se um pipeline falhou sem publicar nada: os pipelines não
 
 - Um único modelo de tooltip por mapa: os contornos não têm tooltip próprio nos mapas de alertas e de drenagem.
 - Larguras de colunas de tabelas são automáticas; em telas estreitas há rolagem horizontal.
-- Abas excedentes rolam na horizontal a partir de cerca de 1024 px.
 - Não há ponto de quebra configurável; abaixo de 640 px o próprio Streamlit empilha as colunas.
 - No Streamlit 1.51, `metricValueFontSize` é ignorado com um aviso no log.
 - O mapa base depende de internet.
 
 ## Comparações
 
-Capturas com dados reais, em 30/12/2026:
+Capturas com dados reais, em 30/12/2026, logo após a adoção do design system e antes da [reorganização em páginas](decisoes/003-arquitetura-da-informacao.md):
 
 ![Panorama nacional a 1440 px](imagens/design-system/panorama_1440.png)
 ![Indicadores de alertas a 1440 px](imagens/design-system/alertas_indicadores_1440.png)

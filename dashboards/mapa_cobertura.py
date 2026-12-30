@@ -17,10 +17,10 @@ import streamlit as st
 from PIL import Image
 from rasterio.enums import Resampling
 
-from territorio_vivo.cobertura_terra.contrato import MUDANCA_SEM_DADOS
+from territorio_vivo.cobertura_terra.contrato import CLASSE_MANTIDA, MUDANCA_SEM_DADOS
 from territorio_vivo.cobertura_terra.raster import abrir_geotiff
 from design_system import tokens
-from design_system.components import barra_de_filtros
+from contexto import definir, filtro
 from design_system.maps import ESTILO_BASE, CompactDeck, camada_limite_ti, enquadrar, legenda
 from ui_comum import versao
 
@@ -78,17 +78,28 @@ def carregar_contorno(caminho: str, versao_arquivo: int, codigo: str) -> list[di
     ]
 
 
-def render_mapa(tif: Path, territorios: Path, codigo: str) -> None:
+def _escolher(categorias: list[int]) -> None:
+    definir("cobertura_categorias", categorias)
+
+
+def render_mapa(tif: Path, territorios: Path, codigo: str) -> list[int]:
+    """Desenha o mapa e devolve os códigos das categorias escolhidas."""
     categorias = ler_categorias(str(tif), versao(tif))
-    c1, c2 = barra_de_filtros([3, 1])
-    visiveis = c1.multiselect(
+    visiveis = st.multiselect(
         "Categorias no mapa",
         list(categorias),
-        default=list(categorias),
-        format_func=lambda c: categorias[c][0],
-        key="cobertura_categorias",
+        placeholder="Selecione", format_func=lambda c: categorias[c][0],
+        key=filtro("cobertura_categorias", list(categorias), list(categorias), multiplo=True),
     )
-    opacidade = c2.slider("Opacidade", 0.2, 1.0, tokens.OPACIDADE_PADRAO, 0.05, key="cobertura_opacidade")
+    with st.container(horizontal=True):
+        st.button("Todas as categorias", key="categorias_todas", on_click=_escolher,
+                  args=(list(categorias),))
+        st.button("Somente mudanças", key="categorias_mudancas", on_click=_escolher,
+                  args=([c for c in categorias if c != CLASSE_MANTIDA],))
+    c1, c2 = st.columns([2, 1], vertical_alignment="center")
+    opacidade = c1.slider("Opacidade", 0.2, 1.0, step=0.05,
+                          key=filtro("cobertura_opacidade", tokens.OPACIDADE_PADRAO))
+    mostrar_limite = c2.toggle("Limite da TI", key=filtro("cobertura_limite", True))
 
     imagem, limites = renderizar_imagem(str(tif), versao(tif), tuple(sorted(visiveis)))
     camadas = [pdk.Layer(
@@ -100,7 +111,7 @@ def render_mapa(tif: Path, territorios: Path, codigo: str) -> None:
         opacity=opacidade,
     )]
     itens = [(categorias[c][1], categorias[c][0]) for c in categorias if c in visiveis]
-    if territorios.is_file():
+    if mostrar_limite and territorios.is_file():
         contorno = carregar_contorno(str(territorios), versao(territorios), codigo)
         camadas.append(camada_limite_ti(contorno, id="limite_ti"))
         itens.append((tokens.LIMITE_TI, "Limite da TI"))
@@ -110,10 +121,11 @@ def render_mapa(tif: Path, territorios: Path, codigo: str) -> None:
         layers=camadas,
         initial_view_state=vista,
         map_style=ESTILO_BASE,
-    ), width="stretch", height=600)
+    ), width="stretch", height=tokens.ALTURA_MAPA)
     legenda(itens, linhas=("Limite da TI",))
     st.caption(
         f"Imagem reduzida para no máximo {MAX_PIXELS} pixels de lado, por vizinho mais próximo, somente "
         "para visualização: manchas pequenas podem não aparecer. Os indicadores e tabelas usam a grade "
         "original. Áreas transparentes dentro do mapa estão fora da área de estudo ou sem dados."
     )
+    return sorted(visiveis)

@@ -1,10 +1,7 @@
 /* Somente classes próprias (tv-*). Cores, fontes, raios e tabelas do Streamlit
-   vêm de .streamlit/config.toml, sem depender de seletores internos. */
+   vêm de .streamlit/config.toml. Única exceção aos seletores internos: o empilhamento\n   de `tv_lado_*`, que degrada para colunas lado a lado se o Streamlit mudar. */
 
 .stApp { font-variant-numeric: tabular-nums; }
-
-.tv-marca { font-family: var(--tv-font-title); font-size: 20px; font-weight: 700; line-height: 1.2; }
-.tv-marca { margin-bottom: var(--tv-space-4); }
 
 .tv-ficha {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -36,3 +33,11 @@
 .tv-escala { max-width: 420px; font-size: var(--tv-meta); }
 .tv-escala .barra { height: 10px; border: 1px solid #6E7470; }
 .tv-escala .rotulos { display: flex; justify-content: space-between; }
+
+/* O Streamlit só empilha colunas abaixo de 640 px; um mapa ao lado de notas precisa antes. */
+@media (max-width: 1200px) {
+  [class*="st-key-tv_lado"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+  [class*="st-key-tv_lado"] > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    flex: 1 1 100%; min-width: 100%;
+  }
+}

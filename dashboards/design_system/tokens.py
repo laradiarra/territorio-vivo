@@ -68,7 +68,6 @@ FONTE_TEXTO = "Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
 FONTE_TITULO = "Manrope, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
 FONTE_CODIGO = "'IBM Plex Mono', Consolas, 'Liberation Mono', monospace"
 TAMANHO_TEXTO = 15
-TAMANHO_MARCA = 24
 TAMANHO_PAGINA = 30
 TAMANHO_SECAO = 22
 TAMANHO_COMPONENTE = 17
@@ -79,3 +78,8 @@ TAMANHO_KPI = 32
 ESPACOS = (4, 8, 12, 16, 24, 32, 48)
 RAIO = 6
 LARGURA_INDICADOR = 220  # px; grupos quebram a linha em vez de truncar o valor
+LARGURA_INDICADOR_COMPACTO = 135  # três por linha dentro de um grupo por zona
+LARGURA_GRUPO_ZONA = 480  # dois grupos lado a lado quando há espaço
+ALTURA_MAPA = 520
+# Largura típica de um mapa principal, usada só para o enquadramento inicial.
+LARGURA_MAPA = 620

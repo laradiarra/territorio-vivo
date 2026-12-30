@@ -29,17 +29,43 @@ class CompactDeck(pdk.Deck):
         return json.dumps(self, sort_keys=True, default=default_serialize, separators=(",", ":"))
 
 
-def enquadrar(bounds, *, zoom_min: float = 3, zoom_max: float = 13) -> pdk.ViewState:
-    """Enquadramento apenas visual; não altera coordenadas nem medidas analíticas."""
+def _mercator(latitude: float) -> float:
+    """Latitude projetada, em graus equivalentes de longitude."""
+    return math.degrees(math.log(math.tan(math.pi / 4 + math.radians(latitude) / 2)))
+
+
+def enquadrar(bounds, *, zoom_min: float = 3, zoom_max: float = 13,
+              tamanho: tuple[int, int] | None = None) -> pdk.ViewState:
+    """Enquadramento apenas visual; não altera coordenadas nem medidas analíticas.
+
+    Com `tamanho` (largura e altura aproximadas do mapa, em px), a extensão preenche
+    o quadro; sem ele, o zoom sai do maior vão, com folga.
+    """
     west, south, east, north = map(float, bounds)
-    span = max(east - west, north - south, 0.001)
+    if tamanho:
+        largura, altura = tamanho
+        vao_x = max(east - west, 0.001)
+        vao_y = max(_mercator(north) - _mercator(south), 0.001)
+        # No nível z, os 360° ocupam 512 * 2**z px; 0,92 deixa margem.
+        zoom = math.log2(0.92 * min(largura * 360 / (512 * vao_x), altura * 360 / (512 * vao_y)))
+    else:
+        zoom = math.log2(360 / max(east - west, north - south, 0.001)) + ZOOM_OFFSET
     return pdk.ViewState(
         longitude=(west + east) / 2,
         latitude=(south + north) / 2,
-        zoom=max(zoom_min, min(zoom_max, math.log2(360 / span) + ZOOM_OFFSET)),
+        zoom=max(zoom_min, min(zoom_max, zoom)),
         pitch=0,
         bearing=0,
     )
+
+
+def feicao_selecionada(evento, camada: str) -> dict | None:
+    """Atributos da feição clicada em `st.pydeck_chart(on_select=...)`; None sem seleção."""
+    try:
+        objeto = evento["selection"]["objects"][camada][0]
+    except (KeyError, IndexError, TypeError):
+        return None
+    return dict(objeto.get("properties", objeto))
 
 
 def camada_limite_ti(caminhos: list[dict], **opcoes) -> pdk.Layer:

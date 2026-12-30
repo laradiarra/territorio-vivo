@@ -17,8 +17,10 @@ baseFontSize = 15
 font = "Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
 headingFont = "Manrope, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
 codeFont = "'IBM Plex Mono', Consolas, 'Liberation Mono', monospace"
-# h1 é a marca; h2, o título da página; h3, a seção; h4, o componente.
-headingFontSizes = ["24px", "30px", "22px", "17px", "15px", "13px"]
+# h1 é o título da página; h3, a seção; h4, o componente.
+headingFontSizes = ["30px", "24px", "22px", "17px", "15px", "13px"]
+# Cabeçalho compacto (ignorado com aviso antes das versões que o conhecem).
+paddingTop = "2.5rem"
 headingFontWeights = [700, 700, 700, 600, 600, 600]
 metricValueFontSize = "32px"
 dataframeHeaderBackgroundColor = "#ECEEE9"

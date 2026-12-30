@@ -19,6 +19,11 @@ def configurar_pagina() -> None:
     st.html(f"<style>{css()}</style>")
 
 
+def marca() -> None:
+    """Marca tipográfica provisória no topo da navegação."""
+    st.logo(str(ASSETS / "marca.svg"), size="large", icon_image=str(ASSETS / "favicon.svg"))
+
+
 def css() -> str:
     """Variáveis vindas dos tokens seguidas das regras de `assets/styles.css`."""
     variaveis = {

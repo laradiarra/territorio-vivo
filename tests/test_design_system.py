@@ -50,9 +50,9 @@ def test_config_do_streamlit_espelha_os_tokens(modulos):
     }
     assert {chave: tema[chave] for chave in esperado} == esperado
     assert tema["sidebar"]["backgroundColor"] == tokens.PRIMARY
-    assert tema["headingFontSizes"][:4] == [
-        f"{n}px" for n in (tokens.TAMANHO_MARCA, tokens.TAMANHO_PAGINA,
-                           tokens.TAMANHO_SECAO, tokens.TAMANHO_COMPONENTE)
+    tamanhos = tema["headingFontSizes"]
+    assert [tamanhos[0], tamanhos[2], tamanhos[3]] == [
+        f"{n}px" for n in (tokens.TAMANHO_PAGINA, tokens.TAMANHO_SECAO, tokens.TAMANHO_COMPONENTE)
     ]
 
 

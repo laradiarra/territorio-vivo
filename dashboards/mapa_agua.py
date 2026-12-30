@@ -5,15 +5,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import geopandas as gpd
 import numpy as np
 import pandas as pd
 import pydeck as pdk
-import shapely
 import streamlit as st
 
 from design_system import tokens
-from design_system.components import barra_de_filtros, cabecalho_secao, estado
+from contexto import filtro, geometrias_nacionais
+from design_system.components import estado, titulo_componente
 from design_system.maps import (
     ESTILO_BASE, CompactDeck, dica, enquadrar, escala_divergente, legenda, rgb,
 )
@@ -30,17 +29,6 @@ MEDIDAS = {
     "Variação absoluta (ha)": ("variacao_ha", " ha"),
     "Variação percentual (%)": ("variacao_pct", "%"),
 }
-
-
-@st.cache_data(show_spinner="Preparando limites...", max_entries=1)
-def carregar_geometrias(caminho: str, versao_arquivo: int) -> gpd.GeoDataFrame:
-    tis = gpd.read_parquet(caminho, columns=["codigo_ti", "geometry"])
-    tis["codigo_ti"] = tis["codigo_ti"].astype(str)
-    tis = tis.to_crs(4326)
-    # Simplificação e arredondamento (cerca de 10 m) exclusivamente para visualização.
-    simplificadas = tis.geometry.simplify(0.005, preserve_topology=True)
-    tis["geometry"] = shapely.transform(simplificadas.to_numpy(), lambda c: np.round(c, 4))
-    return tis
 
 
 def cor_variacao(valor, limite: float) -> list[int]:
@@ -83,18 +71,18 @@ def montar_mapa(geometrias, indicadores: pd.DataFrame, coluna: str, unidade: str
 
 @st.cache_data(show_spinner="Preparando mapa...", max_entries=2)
 def _mapa_em_cache(geo_path, geo_versao, ind_path, ind_versao, coluna, unidade):
-    geometrias = carregar_geometrias(geo_path, geo_versao)
+    geometrias = geometrias_nacionais(geo_path, geo_versao)
     return montar_mapa(geometrias, pd.read_parquet(ind_path), coluna, unidade)
 
 
 def render_mapa_agua(territorios: Path, indicadores: Path) -> None:
-    cabecalho_secao("Distribuição espacial das mudanças")
+    titulo_componente("Distribuição espacial das mudanças")
     if not territorios.is_file():
         estado("indisponivel", "Camada territorial não encontrada.")
         return
 
-    filtro, _ = barra_de_filtros([1, 1])
-    escolha = filtro.radio("Representar no mapa", list(MEDIDAS), horizontal=True, key="agua_mapa_medida")
+    escolha = st.radio("Representar no mapa", list(MEDIDAS), horizontal=True,
+                       key=filtro("agua_medida_mapa", next(iter(MEDIDAS)), list(MEDIDAS)))
     coluna, unidade = MEDIDAS[escolha]
     geojson, limite, bounds = _mapa_em_cache(
         str(territorios), versao(territorios), str(indicadores), versao(indicadores),
@@ -113,11 +101,11 @@ def render_mapa_agua(territorios: Path, indicadores: Path) -> None:
     )
     st.pydeck_chart(CompactDeck(
         layers=[camada],
-        initial_view_state=enquadrar(bounds, zoom_min=2),
+        initial_view_state=enquadrar(bounds, zoom_min=2, tamanho=(tokens.LARGURA_MAPA, tokens.ALTURA_MAPA)),
         map_style=ESTILO_BASE,
         # O Streamlit já procura os campos em `properties` das feições GeoJSON.
         tooltip=dica("{nome_ti}\nUF: {ufs}\nVariação: {variacao}\nSituação: {situacao}"),
-    ), width="stretch")
+    ), width="stretch", height=tokens.ALTURA_MAPA)
 
     escala_divergente(
         tokens.REDUCAO, tokens.SEM_MUDANCA, tokens.AUMENTO,
