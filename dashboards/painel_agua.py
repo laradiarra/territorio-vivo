@@ -9,16 +9,20 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from design_system.charts import grafico_anual, grafico_barras
+from design_system.components import (
+    Indicador, barra_de_filtros, cabecalho_secao, estado, grupo_indicadores, indicador_variacao,
+    metadados, tabela, titulo_componente,
+)
 from mapa_agua import render_mapa_agua
 from territorio_vivo.mapbiomas_agua.contrato import (
     ANO_FINAL, ANO_INICIAL, COLECAO, COM_REGISTRO, GOLD_REPORT, INDICADORES_FILE, SEM_REGISTRO,
     SERIE_FILE,
 )
-from ui_comum import (
-    ROTULOS, avisos_de_consistencia, baixar_csv, estilizar, formatar, grafico_anual, grafico_barras, preparar, versao,
-)
+from ui_comum import ROTULOS, avisos_de_consistencia, baixar_csv, estilizar, formatar, preparar, versao
 
 FONTE = f"{COLECAO} · série anual {ANO_INICIAL}–{ANO_FINAL}"
+METODO = "docs/poc-003-agua.md"
 
 CASAS = {
     "ano": 0, "area_agua_ha": 2, "area_agua_km2": 3, "percentual_area_com_agua": 3,
@@ -36,9 +40,10 @@ def carregar_agua(gold: Path, hidrografia: pd.DataFrame) -> dict | None:
     """Carrega a Gold de água uma vez por execução; informa ausência ou falha."""
     caminhos = {"serie": gold / SERIE_FILE, "indicadores": gold / INDICADORES_FILE}
     if not all(p.is_file() for p in caminhos.values()):
-        st.info(
+        estado(
+            "nao_processado",
             "Os dados de superfície de água ainda não foram gerados. "
-            "Execute `python -m territorio_vivo.mapbiomas_agua`."
+            "Execute `python -m territorio_vivo.mapbiomas_agua`.",
         )
         return None
     try:
@@ -49,9 +54,9 @@ def carregar_agua(gold: Path, hidrografia: pd.DataFrame) -> dict | None:
         relatorio = gold / GOLD_REPORT
         if relatorio.is_file():
             for aviso in avisos_de_consistencia(gold, json.loads(relatorio.read_text(encoding="utf-8"))):
-                st.warning(f"Superfície de água: {aviso}")
+                estado("inconsistente", f"Superfície de água: {aviso}")
     except (OSError, ValueError) as exc:
-        st.error(f"Não consegui ler os dados de superfície de água: {exc}")
+        estado("falha", f"Não consegui ler os dados de superfície de água: {exc}")
         return None
     dados["caminhos"] = caminhos
     dados["desatualizada"] = _desatualizada(dados["indicadores"], hidrografia)
@@ -68,9 +73,10 @@ def _desatualizada(agua: pd.DataFrame, hidrografia: pd.DataFrame) -> bool:
 
 def avisar_desatualizacao(dados: dict) -> None:
     if dados["desatualizada"]:
-        st.warning(
+        estado(
+            "inconsistente",
             "A superfície de água foi gerada com outra versão dos dados territoriais ou de drenagem. "
-            "Reexecute `python -m territorio_vivo.mapbiomas_agua --etapa gold`."
+            "Reexecute `python -m territorio_vivo.mapbiomas_agua --etapa gold`.",
         )
 
 
@@ -81,18 +87,21 @@ def _eixo_anos(tabela: pd.DataFrame) -> pd.DataFrame:
 
 def render_nacional(dados: dict, territorios: Path) -> None:
     serie, indicadores = dados["serie"], dados["indicadores"]
-    st.subheader("Dinâmica da superfície de água")
-    st.caption(FONTE)
+    cabecalho_secao("Dinâmica da superfície de água", FONTE)
     com_registro = indicadores[indicadores["status_mapbiomas"].eq(COM_REGISTRO)]
     inicial = com_registro["media_1985_1989_ha"].sum(min_count=1)
     recente = com_registro["media_2021_2025_ha"].sum(min_count=1)
     variacao = (recente - inicial) / inicial * 100 if inicial > 0 else None
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("TIs com registro", formatar(len(com_registro), 0))
-    c2.metric("TIs sem registro", formatar(len(indicadores) - len(com_registro), 0))
-    c3.metric("Superfície em 2025", formatar(com_registro["area_agua_2025_km2"].sum(min_count=1), 1, " km²"))
-    c4.metric("Variação 1985–1989 → 2021–2025", formatar(variacao, 1, "%", ausente="Não calculável"))
+    grupo_indicadores([
+        Indicador("TIs com registro", formatar(len(com_registro), 0)),
+        Indicador("TIs sem registro", formatar(len(indicadores) - len(com_registro), 0)),
+        Indicador("Superfície em 2025",
+                  formatar(com_registro["area_agua_2025_km2"].sum(min_count=1), 1, " km²")),
+        indicador_variacao("Variação 1985–1989 → 2021–2025", variacao, 1, "%", ausente="Não calculável"),
+    ])
+    metadados(fonte=COLECAO, recorte=f"{ANO_INICIAL}–{ANO_FINAL}",
+              territorio="Terras indígenas com registro", metodo=METODO)
     st.caption(
         "Somas apenas das TIs com registro. TIs sobrepostas contam a mesma água mais de uma vez."
     )
@@ -102,22 +111,23 @@ def render_nacional(dados: dict, territorios: Path) -> None:
 
     render_mapa_agua(territorios, dados["caminhos"]["indicadores"])
 
-    st.subheader("Mudanças entre 1985–1989 e 2021–2025")
+    cabecalho_secao("Mudanças entre 1985–1989 e 2021–2025")
     reducoes = com_registro[com_registro["variacao_ha"].lt(0)]
     aumentos = com_registro[com_registro["variacao_ha"].gt(0)]
-    a, b, c = st.columns(3)
-    a.metric("TIs com redução", formatar(len(reducoes), 0))
-    b.metric("TIs com aumento", formatar(len(aumentos), 0))
-    c.metric("Sem mudança", formatar(int(com_registro["variacao_ha"].eq(0).sum()), 0))
+    grupo_indicadores([
+        Indicador("TIs com redução", formatar(len(reducoes), 0)),
+        Indicador("TIs com aumento", formatar(len(aumentos), 0)),
+        Indicador("Sem mudança", formatar(int(com_registro["variacao_ha"].eq(0).sum()), 0)),
+    ])
 
     colunas = ["nome_ti", "codigo_ti", "ufs", "media_1985_1989_ha",
                "media_2021_2025_ha", "variacao_ha", "variacao_pct"]
-    for titulo, tabela in (
+    for titulo, recorte in (
         ("Maiores reduções em hectares", reducoes.nsmallest(10, "variacao_ha")),
         ("Maiores aumentos em hectares", aumentos.nlargest(10, "variacao_ha")),
     ):
-        st.markdown(f"**{titulo}**")
-        st.dataframe(estilizar(tabela, colunas, CASAS), hide_index=True, width="stretch")
+        titulo_componente(titulo)
+        tabela(estilizar(recorte, colunas, CASAS))
     baixar_csv(
         "Baixar indicadores de água de todas as TIs (CSV)",
         preparar(indicadores, ["nome_ti", "codigo_ti", "ufs", "status_mapbiomas", *colunas[3:],
@@ -131,22 +141,26 @@ def render_territorio(dados: dict, codigo: str) -> None:
     st.caption(FONTE)
     linhas = indicadores.loc[indicadores["codigo_ti"].astype(str).eq(codigo)]
     if linhas.empty:
-        st.info("Território não encontrado nos dados de superfície de água.")
+        estado("sem_cobertura", "Território não encontrado nos dados de superfície de água.")
         return
     ti = linhas.iloc[0]
     if ti["status_mapbiomas"] == SEM_REGISTRO:
-        st.info(
+        estado(
+            "sem_cobertura",
             "Este território não possui registro na tabela MapBiomas utilizada. "
-            "Sem registro não significa superfície de água igual a zero."
+            "Sem registro não significa superfície de água igual a zero.",
         )
         return
 
     historico = serie.loc[serie["codigo_ti"].astype(str).eq(codigo)].sort_values("ano")
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Superfície em 2025", formatar(ti["area_agua_2025_km2"], 2, " km²"))
-    c2.metric("Área da TI com água em 2025", formatar(ti["pct_area_com_agua_2025"], 3, "%"))
-    c3.metric("Variação absoluta", formatar(ti["variacao_ha"], 1, " ha"))
-    c4.metric("Variação percentual", formatar(ti["variacao_pct"], 1, "%", ausente="Não calculável"))
+    grupo_indicadores([
+        Indicador("Superfície em 2025", formatar(ti["area_agua_2025_km2"], 2, " km²")),
+        Indicador("Área da TI com água em 2025", formatar(ti["pct_area_com_agua_2025"], 3, "%")),
+        indicador_variacao("Variação absoluta", ti["variacao_ha"], 1, " ha"),
+        indicador_variacao("Variação percentual", ti["variacao_pct"], 1, "%", ausente="Não calculável"),
+    ])
+    metadados(fonte=COLECAO, recorte="médias de 1985–1989 e 2021–2025",
+              territorio=f"{ti['nome_ti']} ({codigo})", metodo=METODO)
     st.caption("Variações entre as médias de 1985–1989 e 2021–2025.")
     if pd.isna(ti["variacao_pct"]):
         st.caption("A variação percentual não é calculável: a média de 1985–1989 é zero.")
@@ -157,15 +171,12 @@ def render_territorio(dados: dict, codigo: str) -> None:
         "Período": ["1985–1989", "2021–2025"],
         "Área média (km²)": [ti["media_1985_1989_ha"] / 100, ti["media_2021_2025_ha"] / 100],
     })
-    grafico_barras(periodos, "Período", "Área média (km²)", "Área média (km²)", ordem=None)
+    grafico_barras(periodos, "Período", "Área média (km²)", "Área média (km²)", ordem=None, casas=2)
 
     colunas = ["ano", "area_agua_ha", "area_agua_km2", "percentual_area_com_agua"]
     with st.expander("Consultar dados anuais"):
-        st.dataframe(
-            estilizar(historico.assign(ano=historico["ano"].astype(str)), colunas,
-                      {k: v for k, v in CASAS.items() if k != "ano"}),
-            hide_index=True, width="stretch",
-        )
+        tabela(estilizar(historico.assign(ano=historico["ano"].astype(str)), colunas,
+                         {k: v for k, v in CASAS.items() if k != "ano"}))
     baixar_csv("Baixar série anual desta TI (CSV)", preparar(historico, colunas),
                f"agua_ti_{codigo}.csv", "download_agua_ti")
 
@@ -174,19 +185,20 @@ def render_comparacao(dados: dict, selecionadas: pd.DataFrame) -> None:
     serie, indicadores = dados["serie"], dados["indicadores"]
     st.caption(FONTE)
     codigos = selecionadas["codigo_ti"].astype(str)
-    tabela = indicadores.loc[indicadores["codigo_ti"].astype(str).isin(codigos)]
-    com_registro = tabela[tabela["status_mapbiomas"].eq(COM_REGISTRO)]
-    sem_registro = tabela[tabela["status_mapbiomas"].ne(COM_REGISTRO)]
+    escolhidas = indicadores.loc[indicadores["codigo_ti"].astype(str).isin(codigos)]
+    com_registro = escolhidas[escolhidas["status_mapbiomas"].eq(COM_REGISTRO)]
+    sem_registro = escolhidas[escolhidas["status_mapbiomas"].ne(COM_REGISTRO)]
     if not sem_registro.empty:
         st.caption(
             "Sem registro MapBiomas, fora do gráfico: " + ", ".join(sem_registro["nome_ti"]) + "."
         )
     if com_registro.empty:
-        st.info("Nenhuma das TIs selecionadas tem registro de superfície de água.")
+        estado("sem_cobertura", "Nenhuma das TIs selecionadas tem registro de superfície de água.")
         return
 
     opcoes = ["area_agua_km2", "percentual_area_com_agua"]
-    campo = st.selectbox("Indicador", opcoes, format_func=ROTULOS.get, key="agua_medida_comparacao")
+    filtro, _ = barra_de_filtros([1, 1])
+    campo = filtro.selectbox("Indicador", opcoes, format_func=ROTULOS.get, key="agua_medida_comparacao")
     comparacao = serie.loc[serie["codigo_ti"].astype(str).isin(com_registro["codigo_ti"].astype(str))]
     # Há TIs homônimas: o código impede que as séries se misturem.
     comparacao = _eixo_anos(comparacao).assign(
@@ -196,20 +208,22 @@ def render_comparacao(dados: dict, selecionadas: pd.DataFrame) -> None:
 
     colunas = ["nome_ti", "codigo_ti", "ufs", "area_agua_2025_km2", "pct_area_com_agua_2025",
                "variacao_ha", "variacao_pct"]
-    st.dataframe(estilizar(com_registro, colunas, CASAS), hide_index=True, width="stretch")
+    tabela(estilizar(com_registro, colunas, CASAS))
     baixar_csv("Baixar comparação de água (CSV)", preparar(com_registro, colunas),
                "comparacao_agua_tis.csv", "download_agua_comparison")
 
 
 def render_qualidade(dados: dict, relatorio_silver: Path) -> None:
     indicadores = dados["indicadores"]
-    st.subheader("Superfície de água: cobertura e limitações do MapBiomas")
+    cabecalho_secao("Superfície de água: cobertura e limitações do MapBiomas")
     com = indicadores["status_mapbiomas"].eq(COM_REGISTRO)
-    q1, q2, q3 = st.columns(3)
-    q1.metric("TIs com registro de água", formatar(int(com.sum()), 0))
-    q2.metric("TIs sem registro de água", formatar(int((~com).sum()), 0))
-    q3.metric("Sem variação percentual (base zero)",
-              formatar(int((com & indicadores["variacao_pct"].isna()).sum()), 0))
+    grupo_indicadores([
+        Indicador("TIs com registro de água", formatar(int(com.sum()), 0)),
+        Indicador("TIs sem registro de água", formatar(int((~com).sum()), 0)),
+        Indicador("Sem variação percentual (base zero)",
+                  formatar(int((com & indicadores["variacao_pct"].isna()).sum()), 0)),
+    ])
+    metadados(fonte=COLECAO, metodo=METODO)
     try:
         relatorio = json.loads(relatorio_silver.read_text(encoding="utf-8"))
         st.caption(

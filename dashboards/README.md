@@ -15,7 +15,7 @@ O mapa usa `width="stretch"`, disponível a partir do Streamlit 1.51. Versões a
 Inicie a dashboard:
 
 ```powershell
-python -m streamlit run dashboards/app_hidrografia.py
+python -m streamlit run dashboards/app.py
 ```
 
 O terminal mostra o endereço local, normalmente `http://localhost:8501`. Para encerrar, pressione `Ctrl+C` no terminal. Depois de substituir o arquivo da dashboard, encerre e inicie o Streamlit novamente.
@@ -103,18 +103,19 @@ Sem a Gold da hidrografia, as abas que dependem dela mostram como gerá-la e as 
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `app_hidrografia.py` | Página, seleção e abas. O nome foi mantido para não mudar o comando de execução. |
+| `app.py` | Página, seleção e abas. |
 | `painel_hidrografia.py` | Visões da drenagem. |
 | `painel_agua.py` e `mapa_agua.py` | Visões e mapa da superfície de água. |
 | `painel_cobertura.py` e `mapa_cobertura.py` | Visões e mapa da cobertura da terra. |
 | `painel_alertas.py` e `mapa_alertas.py` | Visões e mapa dos alertas. |
-| `ui_comum.py` | Formatação, rótulos, gráficos, enquadramento e legendas. |
+| `ui_comum.py` | Formatação, rótulos, exportação e conferências de consistência. |
+| `design_system/` e `assets/` | Aparência: tokens, componentes, gráficos e mapas. Ver [design system](../docs/design-system.md). |
 
 Depois de alterar um módulo de painel, reinicie o Streamlit.
 
 ## Mapas
 
-O mapa da TI mostra o limite (com áreas internas excluídas), a drenagem e, quando solicitado, o trecho em foco em vermelho. O campo de aproximação aceita apenas trechos da TI selecionada; o zoom máximo é o nível 13.
+O mapa da TI mostra o limite (com áreas internas excluídas), a drenagem e, quando solicitado, o trecho em foco em laranja. O campo de aproximação aceita apenas trechos da TI selecionada; o zoom máximo é o nível 13.
 
 O mapa nacional de água colore cada TI pela variação entre 1985–1989 e 2021–2025. A escala satura no percentil 95; TIs sem registro e indicadores não calculáveis têm cores próprias. Os limites são simplificados e arredondados somente para o desenho.
 
@@ -136,7 +137,7 @@ Na revisão da PoC 002, a TI com mais trechos (22.681) enviava 7,3 MB ao mapa e 
 ## Testes
 
 ```powershell
-python -m pytest -q -W error tests/test_dashboard_hidrografia.py tests/test_dashboard_cobertura.py tests/test_dashboard_alertas.py
+python -m pytest -q -W error tests/test_dashboard_hidrografia.py tests/test_dashboard_cobertura.py tests/test_dashboard_alertas.py tests/test_design_system.py
 ```
 
 Os testes usam dados sintéticos e são pulados quando o Streamlit não está instalado.

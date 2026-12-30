@@ -19,12 +19,14 @@ from rasterio.enums import Resampling
 
 from territorio_vivo.cobertura_terra.contrato import MUDANCA_SEM_DADOS
 from territorio_vivo.cobertura_terra.raster import abrir_geotiff
-from ui_comum import CompactDeck, enquadrar, legenda, versao
+from design_system import tokens
+from design_system.components import barra_de_filtros
+from design_system.maps import ESTILO_BASE, CompactDeck, camada_limite_ti, enquadrar, legenda
+from ui_comum import versao
 
 # Maior dimensão da imagem enviada ao navegador.
 MAX_PIXELS = 1600
 ZOOM_ADICIONAL = 0.5
-COR_CONTORNO = [20, 20, 20]
 PREFIXO_CATEGORIA = "categoria_"
 
 
@@ -78,7 +80,7 @@ def carregar_contorno(caminho: str, versao_arquivo: int, codigo: str) -> list[di
 
 def render_mapa(tif: Path, territorios: Path, codigo: str) -> None:
     categorias = ler_categorias(str(tif), versao(tif))
-    c1, c2 = st.columns([3, 1])
+    c1, c2 = barra_de_filtros([3, 1])
     visiveis = c1.multiselect(
         "Categorias no mapa",
         list(categorias),
@@ -86,7 +88,7 @@ def render_mapa(tif: Path, territorios: Path, codigo: str) -> None:
         format_func=lambda c: categorias[c][0],
         key="cobertura_categorias",
     )
-    opacidade = c2.slider("Opacidade", 0.2, 1.0, 0.85, 0.05, key="cobertura_opacidade")
+    opacidade = c2.slider("Opacidade", 0.2, 1.0, tokens.OPACIDADE_PADRAO, 0.05, key="cobertura_opacidade")
 
     imagem, limites = renderizar_imagem(str(tif), versao(tif), tuple(sorted(visiveis)))
     camadas = [pdk.Layer(
@@ -99,24 +101,17 @@ def render_mapa(tif: Path, territorios: Path, codigo: str) -> None:
     )]
     itens = [(categorias[c][1], categorias[c][0]) for c in categorias if c in visiveis]
     if territorios.is_file():
-        camadas.append(pdk.Layer(
-            "PathLayer",
-            id="limite_ti",
-            data=carregar_contorno(str(territorios), versao(territorios), codigo),
-            get_path="path",
-            get_color=COR_CONTORNO,
-            width_min_pixels=2,
-            get_width=2,
-        ))
-        itens.append((COR_CONTORNO, "Limite da TI"))
+        contorno = carregar_contorno(str(territorios), versao(territorios), codigo)
+        camadas.append(camada_limite_ti(contorno, id="limite_ti"))
+        itens.append((tokens.LIMITE_TI, "Limite da TI"))
     vista = enquadrar(limites)
     vista.zoom += ZOOM_ADICIONAL  # o mapa é alto o bastante para aproximar o recorte
     st.pydeck_chart(CompactDeck(
         layers=camadas,
         initial_view_state=vista,
-        map_style="light",
+        map_style=ESTILO_BASE,
     ), width="stretch", height=600)
-    legenda(itens)
+    legenda(itens, linhas=("Limite da TI",))
     st.caption(
         f"Imagem reduzida para no máximo {MAX_PIXELS} pixels de lado, por vizinho mais próximo, somente "
         "para visualização: manchas pequenas podem não aparecer. Os indicadores e tabelas usam a grade "

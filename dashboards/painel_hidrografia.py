@@ -12,18 +12,23 @@ import pydeck as pdk
 import shapely
 import streamlit as st
 
-from ui_comum import (
-    CompactDeck, ROTULOS, baixar_csv, enquadrar, estilizar, formatar, grafico_barras,
-    legenda,
-    preparar, versao,
+from design_system import tokens
+from design_system.charts import grafico_barras
+from design_system.components import (
+    Indicador, cabecalho_secao, estado, grupo_indicadores, metadados, tabela, titulo_componente,
 )
+from design_system.maps import (
+    ESTILO_BASE, CompactDeck, camada_limite_ti, dica, enquadrar, legenda, rgb,
+)
+from ui_comum import ROTULOS, baixar_csv, estilizar, formatar, preparar, versao
 
 # Territórios mantidos em cache. Limita a memória quando muitas TIs são visitadas.
 CACHED_TIS = 8
 
-COR_CONTORNO = [45, 60, 48]
-COR_DRENAGEM = [27, 126, 148]
-COR_FOCO = [224, 75, 64]
+COR_DRENAGEM = rgb(tokens.AGUA)
+COR_FOCO = rgb(tokens.FEICAO_SELECIONADA)
+FONTE = "ANA BHO6 e limites da Funai"
+METODO = "docs/poc-002-hidrografia.md"
 
 
 @st.cache_data(show_spinner="Lendo indicadores...", max_entries=1)
@@ -84,17 +89,19 @@ def _outlines(territory: gpd.GeoDataFrame) -> list[dict]:
 
 
 def render_nacional(options: pd.DataFrame) -> None:
-    st.subheader("Drenagem mapeada nas terras indígenas")
+    cabecalho_secao("Drenagem mapeada nas terras indígenas")
     has_drainage = options["qtd_trechos"].fillna(0).gt(0)
     total_tis = len(options)
     tis_with_drainage = int(has_drainage.sum())
     mapped_length = float(options["extensao_km"].fillna(0).sum())
-    p1, p2, p3, p4 = st.columns(4)
-    p1.metric("TIs analisadas", formatar(total_tis, 0))
-    p2.metric("Com drenagem mapeada", formatar(tis_with_drainage, 0))
-    p2.caption(f"{formatar(tis_with_drainage / total_tis * 100)}% das TIs")
-    p3.metric("Sem drenagem mapeada", formatar(total_tis - tis_with_drainage, 0))
-    p4.metric("Extensão somada nas TIs", formatar(mapped_length, 1, " km"))
+    grupo_indicadores([
+        Indicador("TIs analisadas", formatar(total_tis, 0)),
+        Indicador("Com drenagem mapeada", formatar(tis_with_drainage, 0),
+                  f"{formatar(tis_with_drainage / total_tis * 100)}% das TIs"),
+        Indicador("Sem drenagem mapeada", formatar(total_tis - tis_with_drainage, 0)),
+        Indicador("Extensão somada nas TIs", formatar(mapped_length, 1, " km")),
+    ])
+    metadados(fonte=FONTE, territorio="Terras indígenas do país", metodo=METODO)
     st.caption(
         "‘Sem drenagem mapeada’ significa que nenhum trecho linear da BHO6 foi encontrado no polígono. "
         "Não comprova ausência de rios ou de água. A extensão soma os recortes por TI e pode contar "
@@ -103,18 +110,18 @@ def render_nacional(options: pd.DataFrame) -> None:
     casas = {"area_calculada_ha": 1, "extensao_km": 1, "qtd_trechos": 0}
     left, right = st.columns(2)
     with left:
-        st.markdown("**TIs sem trecho linear encontrado**")
+        titulo_componente("TIs sem trecho linear encontrado")
         without = options.loc[~has_drainage].sort_values(["nome_ti", "codigo_ti"])
         if without.empty:
             st.write("Todas as TIs têm ao menos um trecho linear mapeado.")
         else:
             columns = ["nome_ti", "codigo_ti", "ufs", "area_calculada_ha"]
-            st.dataframe(estilizar(without, columns, casas), hide_index=True, width="stretch")
+            tabela(estilizar(without, columns, casas))
     with right:
-        st.markdown("**10 TIs com maior extensão mapeada**")
+        titulo_componente("10 TIs com maior extensão mapeada")
         columns = ["nome_ti", "codigo_ti", "ufs", "extensao_km", "qtd_trechos"]
         top = options.sort_values("extensao_km", ascending=False).head(10)
-        st.dataframe(estilizar(top, columns, casas), hide_index=True, width="stretch")
+        tabela(estilizar(top, columns, casas))
     export = options.drop(columns="selecao")
     baixar_csv(
         "Baixar indicadores de drenagem de todas as TIs (CSV)",
@@ -126,20 +133,21 @@ def render_nacional(options: pd.DataFrame) -> None:
 
 def render_territorio(selected: pd.Series, paths: dict[str, Path]) -> None:
     code = str(selected["codigo_ti"])
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Trechos mapeados", formatar(selected["qtd_trechos"], 0))
-    col2.metric("Extensão mapeada", formatar(selected["extensao_km"], 1, " km"))
-    col3.metric("Trechos com nome", formatar(selected["qtd_trechos_nomeados"], 0))
-    col4.metric(
-        "Extensão nomeada",
-        formatar(selected["percentual_extensao_nomeada"], 1, "%", ausente="Não se aplica"),
-    )
+    grupo_indicadores([
+        Indicador("Trechos mapeados", formatar(selected["qtd_trechos"], 0)),
+        Indicador("Extensão mapeada", formatar(selected["extensao_km"], 1, " km")),
+        Indicador("Trechos com nome", formatar(selected["qtd_trechos_nomeados"], 0)),
+        Indicador("Extensão nomeada",
+                  formatar(selected["percentual_extensao_nomeada"], 1, "%", ausente="Não se aplica")),
+    ])
+    metadados(fonte=FONTE, territorio=f"{selected['nome_ti']} ({code})", metodo=METODO)
     st.caption(
         f"Área territorial: {formatar(selected['area_calculada_ha'])} ha · "
         f"Densidade: {formatar(selected['densidade_km_por_km2'], 3)} km/km²"
     )
     if str(selected["status_hidrografia"]) == "SEM_DRENAGEM_MAPEADA":
-        st.info("Nenhum trecho linear da BHO6 foi encontrado dentro deste polígono. Isso não comprova ausência de água no território.")
+        estado("sem_cobertura", "Nenhum trecho linear da BHO6 foi encontrado dentro deste polígono. "
+               "Isso não comprova ausência de água no território.")
 
     try:
         detail_version = versao(paths["detail"])
@@ -148,14 +156,15 @@ def render_territorio(selected: pd.Series, paths: dict[str, Path]) -> None:
         streams = load_streams(str(paths["detail"]), detail_version, code)
         territory = load_territory(str(paths["territory"]), versao(paths["territory"]), code)
     except (OSError, ValueError) as exc:
-        st.error(f"Não consegui ler as camadas desta TI: {exc}")
+        estado("falha", f"Não consegui ler as camadas desta TI: {exc}")
         return
 
     # A publicação é atômica por arquivo, não entre arquivos.
     if len(detail) != int(selected["qtd_trechos"]):
-        st.warning(
+        estado(
+            "inconsistente",
             "Os indicadores e os trechos desta TI divergem e podem vir de execuções diferentes. "
-            "Reexecute a etapa Gold do pipeline."
+            "Reexecute a etapa Gold do pipeline.",
         )
     _mapa(code, detail, streams, territory)
     _nomenclaturas(code, names, selected)
@@ -163,7 +172,7 @@ def render_territorio(selected: pd.Series, paths: dict[str, Path]) -> None:
 
 
 def _mapa(code, detail, streams, territory) -> None:
-    st.subheader("Trechos dentro da TI")
+    cabecalho_secao("Trechos dentro da TI")
     focus_key = f"focus_cotrecho_{code}"
     focus_error_key = f"focus_error_{code}"
     with st.form(key=f"focus_form_{code}"):
@@ -191,26 +200,17 @@ def _mapa(code, detail, streams, territory) -> None:
     focus_value = st.session_state.get(focus_key)
     focused_detail = detail.loc[cotrechos.eq(focus_value)]
     if not focused_detail.empty:
-        st.caption(f"Foco no trecho {focus_value}, destacado em vermelho.")
+        st.caption(f"Foco no trecho {focus_value}, destacado em laranja.")
         if st.button("Limpar aproximação", key=f"clear_focus_{code}"):
             st.session_state.pop(focus_key, None)
             st.rerun()
 
     if territory.empty:
-        st.warning("O limite da TI não foi encontrado na camada Silver territorial.")
+        estado("indisponivel", "O limite da TI não foi encontrado na camada Silver territorial.")
         return
 
     layers = [
-        pdk.Layer(
-            "PathLayer",
-            data=_outlines(territory),
-            get_path="path",
-            get_color=COR_CONTORNO,
-            width_scale=2,
-            width_min_pixels=2,
-            get_width=2,
-            pickable=False,
-        ),
+        camada_limite_ti(_outlines(territory)),
         pdk.Layer(
             "PathLayer",
             data=streams,
@@ -223,7 +223,7 @@ def _mapa(code, detail, streams, territory) -> None:
             auto_highlight=True,
         ),
     ]
-    items = [(COR_CONTORNO, "Limite da TI"), (COR_DRENAGEM, "Drenagem mapeada (BHO6)")]
+    items = [(tokens.LIMITE_TI, "Limite da TI"), (COR_DRENAGEM, "Drenagem mapeada (BHO6)")]
     view_state = enquadrar(territory.total_bounds)
     if not focused_detail.empty:
         view_state = enquadrar(focused_detail.total_bounds)
@@ -234,32 +234,28 @@ def _mapa(code, detail, streams, territory) -> None:
             get_path="path",
             get_color=COR_FOCO,
             width_scale=2,
-            width_min_pixels=4,
-            get_width=4,
+            width_min_pixels=tokens.ESPESSURA_SELECIONADA,
+            get_width=tokens.ESPESSURA_SELECIONADA,
             pickable=True,
             auto_highlight=True,
         ))
     st.pydeck_chart(CompactDeck(
         layers=layers,
         initial_view_state=view_state,
-        tooltip={"text": "{nome}\nExtensão: {comprimento_km} km\nOrdem de Strahler: {ordem_strahler}\nTrecho: {cotrecho}"},
-        map_style=None,
+        tooltip=dica("{nome}\nExtensão: {comprimento_km} km\nOrdem de Strahler: {ordem_strahler}\nTrecho: {cotrecho}"),
+        map_style=ESTILO_BASE,
     ), width="stretch")
-    legenda(items)
+    legenda(items, linhas=("Limite da TI", "Drenagem mapeada (BHO6)", "Trecho em foco"))
 
 
 def _nomenclaturas(code, names, selected) -> None:
-    st.subheader("Nomes registrados")
+    cabecalho_secao("Nomes registrados")
     if names.empty:
         st.write("Nenhum nome hidrográfico disponível para os trechos encontrados.")
     else:
         columns = ["nome_hidrografico", "qtd_trechos", "extensao_km"]
         shown = names.sort_values(["extensao_km", "qtd_trechos"], ascending=False)
-        st.dataframe(
-            estilizar(shown, columns, {"qtd_trechos": 0, "extensao_km": 2}),
-            hide_index=True,
-            width="stretch",
-        )
+        tabela(estilizar(shown, columns, {"qtd_trechos": 0, "extensao_km": 2}))
         baixar_csv(
             "Baixar nomes desta TI (CSV)", preparar(shown, columns),
             f"nomenclaturas_ti_{code}.csv", "download_names",
@@ -273,18 +269,16 @@ def _trechos(code, detail) -> None:
             st.write("Não há trechos lineares mapeados para esta TI.")
             return
         columns = [c for c in detail.columns if c not in ("geometry", "codigo_ti")]
-        table = preparar(detail, columns)
+        trechos = preparar(detail, columns)
         # Sem Styler: TIs grandes ultrapassariam o limite de células estilizadas.
-        st.dataframe(
-            table,
-            hide_index=True,
-            width="stretch",
+        tabela(
+            trechos,
             column_config={
                 ROTULOS["comprimento_km"]: st.column_config.NumberColumn(format="localized"),
             },
         )
         baixar_csv(
-            "Baixar trechos desta TI (CSV)", table,
+            "Baixar trechos desta TI (CSV)", trechos,
             f"trechos_hidrograficos_ti_{code}.csv", "download_details",
         )
 
@@ -304,7 +298,7 @@ def render_comparacao(comparison: pd.DataFrame) -> None:
         "qtd_trechos": 0, "extensao_km": 1,
         "percentual_extensao_nomeada": 1, "densidade_km_por_km2": 3,
     }
-    st.dataframe(estilizar(comparison, columns, casas), hide_index=True, width="stretch")
+    tabela(estilizar(comparison, columns, casas))
     baixar_csv(
         "Baixar comparação de drenagem (CSV)", preparar(comparison, columns),
         "comparacao_hidrografia_tis.csv", "download_comparison",
@@ -313,14 +307,16 @@ def render_comparacao(comparison: pd.DataFrame) -> None:
 
 
 def render_qualidade(quality: dict) -> None:
-    st.subheader("Drenagem: cobertura e limitações da BHO6")
+    cabecalho_secao("Drenagem: cobertura e limitações da BHO6")
     total = int(quality["rows"])
     named = total - int(quality["missing_names"])
-    q1, q2, q3, q4 = st.columns(4)
-    q1.metric("Trechos na BHO6", formatar(total, 0))
-    q2.metric("Com nome", formatar(named, 0))
-    q3.metric("Sem nome", formatar(quality["missing_names"], 0))
-    q4.metric("Completude nominal", f"{formatar(named / total * 100)}%" if total else "—")
+    grupo_indicadores([
+        Indicador("Trechos na BHO6", formatar(total, 0)),
+        Indicador("Com nome", formatar(named, 0)),
+        Indicador("Sem nome", formatar(quality["missing_names"], 0)),
+        Indicador("Completude nominal", f"{formatar(named / total * 100)}%" if total else "—"),
+    ])
+    metadados(fonte="ANA BHO6, relatório de qualidade da Silver", metodo=METODO)
     st.caption(
         "A Silver prioriza o nome principal da fonte e usa o nome original como alternativa. Valores vazios, "
         "espaços e o texto 'NULL' são tratados como ausentes; por isso a contagem pode diferir da fonte bruta."

@@ -17,6 +17,10 @@ DASHBOARD_DIR = Path(__file__).resolve().parent
 if str(DASHBOARD_DIR) not in sys.path:
     sys.path.insert(0, str(DASHBOARD_DIR))
 
+from design_system.components import (  # noqa: E402
+    cabecalho_aplicacao, cabecalho_pagina, estado, ficha, marca_lateral,
+)
+from design_system.theme import configurar_pagina  # noqa: E402
 import painel_agua  # noqa: E402
 import painel_alertas  # noqa: E402
 import painel_cobertura  # noqa: E402
@@ -38,11 +42,11 @@ QUALITY_PATH = SILVER_DIR / "hidrografia" / "relatorio_qualidade_hidrografia.jso
 HIDRO_REPORT = GOLD_DIR / "relatorio_execucao_hidrografia.json"
 MAX_COMPARACAO = 8
 
-st.set_page_config(page_title="Território Vivo | Terras indígenas", page_icon="🌿", layout="wide")
-st.title("Território Vivo — terras indígenas")
-st.caption(
-    "Consulta exploratória de dados públicos: ANA BHO6, MapBiomas Água, MapBiomas cobertura e uso, "
-    "MapBiomas Alerta e limites da Funai."
+configurar_pagina()
+marca_lateral()
+cabecalho_aplicacao(
+    "Consulta exploratória sobre terras indígenas: ANA BHO6, MapBiomas Água, cobertura e uso, "
+    "Alerta e limites da Funai."
 )
 
 
@@ -50,25 +54,28 @@ def carregar_hidrografia() -> tuple | None:
     """Indicadores, qualidade e opções do seletor; None quando não há o que exibir."""
     missing = [p for p in (INDICATORS_PATH, DETAIL_PATH, NAMES_PATH, TI_PATH, QUALITY_PATH) if not p.is_file()]
     if missing:
-        st.error(
+        # Nenhum produto da Gold: o pipeline não rodou. Só parte ausente: arquivo indisponível.
+        nunca = not any(p.is_file() for p in (INDICATORS_PATH, DETAIL_PATH, NAMES_PATH))
+        estado(
+            "nao_processado" if nunca else "indisponivel",
             "Não encontrei todas as camadas da hidrografia (PoC 002). As abas que dependem dela ficam "
-            "indisponíveis. Confira se o pipeline foi executado e se os caminhos abaixo existem."
+            "indisponíveis. Confira se o pipeline foi executado e se os caminhos abaixo existem.",
         )
-        for path in missing:
-            st.code(str(path))
+        with st.expander("Caminhos esperados, a partir da raiz do projeto"):
+            st.code("\n".join(path.relative_to(ROOT).as_posix() for path in missing), language=None)
         return None
     try:
         indicators = painel_hidrografia.load_indicators(str(INDICATORS_PATH), versao(INDICATORS_PATH))
         quality = painel_hidrografia.load_quality(QUALITY_PATH)
         relatorio = json.loads(HIDRO_REPORT.read_text(encoding="utf-8")) if HIDRO_REPORT.is_file() else {}
     except (OSError, ValueError) as exc:
-        st.error(f"Não consegui ler os indicadores ou os relatórios da hidrografia: {exc}")
+        estado("falha", f"Não consegui ler os indicadores ou os relatórios da hidrografia: {exc}")
         return None
     if indicators.empty:
-        st.warning("A tabela de indicadores não contém registros.")
+        estado("sem_cobertura", "A tabela de indicadores não contém registros.")
         return None
     for aviso in avisos_de_consistencia(GOLD_DIR, relatorio):
-        st.warning(f"Hidrografia: {aviso}")
+        estado("inconsistente", f"Hidrografia: {aviso}")
     options = indicators.sort_values(["nome_ti", "codigo_ti"]).copy()
     options["selecao"] = options["nome_ti"] + " — " + options["codigo_ti"] + " (" + options["ufs"] + ")"
     return indicators, quality, options
@@ -94,6 +101,7 @@ tab_panorama, tab_ti, tab_comparacao, tab_cobertura, tab_alertas, tab_qualidade 
 
 with tab_panorama:
     if hidrografia:
+        cabecalho_pagina("Panorama nacional")
         sub_drenagem, sub_agua = st.tabs(["Drenagem", "Superfície de água"])
         with sub_drenagem:
             painel_hidrografia.render_nacional(options)
@@ -107,8 +115,8 @@ with tab_panorama:
 
 with tab_ti:
     if hidrografia:
-        st.header(f"{selected['nome_ti']} ({selected['ufs']})")
-        st.caption(f"Código da TI: {code}")
+        cabecalho_pagina(f"{selected['nome_ti']} ({selected['ufs']})")
+        ficha([("Código da TI", code), ("UF(s)", selected["ufs"])])
         sub_drenagem, sub_agua = st.tabs(["Drenagem", "Superfície de água"])
         with sub_drenagem:
             painel_hidrografia.render_territorio(
@@ -118,13 +126,13 @@ with tab_ti:
             if agua:
                 painel_agua.render_territorio(agua, code)
             else:
-                st.info("Dados de superfície de água indisponíveis.")
+                estado("nao_processado", "Dados de superfície de água indisponíveis.")
     else:
         st.info(SEM_HIDROGRAFIA)
 
 with tab_comparacao:
     if hidrografia:
-        st.subheader("Compare territórios")
+        cabecalho_pagina("Comparação entre terras indígenas")
         # Valor inicial definido uma vez: trocar a TI na barra lateral não apaga a comparação.
         st.session_state.setdefault("comparacao_tis", [selected_label])
         st.session_state["comparacao_tis"] = [
@@ -145,7 +153,7 @@ with tab_comparacao:
                 if agua:
                     painel_agua.render_comparacao(agua, comparison)
                 else:
-                    st.info("Dados de superfície de água indisponíveis.")
+                    estado("nao_processado", "Dados de superfície de água indisponíveis.")
         else:
             st.info("Selecione ao menos uma terra indígena para comparar.")
     else:
@@ -159,6 +167,7 @@ with tab_alertas:
 
 with tab_qualidade:
     if hidrografia:
+        cabecalho_pagina("Qualidade e método")
         painel_hidrografia.render_qualidade(quality)
     else:
         st.info(SEM_HIDROGRAFIA)

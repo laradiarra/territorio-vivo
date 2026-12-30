@@ -12,14 +12,13 @@ import shapely
 import streamlit as st
 
 from territorio_vivo.alertas_desmatamento.contrato import ENTORNO, INTERIOR, VETORES, ZONAS
-from ui_comum import CORES_ZONA, NOMES_ZONA, CompactDeck, enquadrar, formatar, legenda, versao
-
-COR_LIMITE_TI = [20, 20, 20]
-COR_LIMITE_ENTORNO = [120, 120, 120]
-
-
-def _rgb_lista(hexadecimal: str) -> list[int]:
-    return [int(hexadecimal[i:i + 2], 16) for i in (1, 3, 5)]
+from design_system import tokens
+from design_system.components import barra_de_filtros
+from design_system.maps import (
+    ESTILO_BASE, CompactDeck, camada_limite_entorno, camada_limite_ti, cores_por_periodo, dica,
+    enquadrar, legenda, rgb,
+)
+from ui_comum import NOMES_ZONA, formatar, versao
 
 
 def _data(valor) -> str:
@@ -31,6 +30,7 @@ def carregar_feicoes(caminho: str, versao_arquivo: int) -> pd.DataFrame:
     """Uma linha por interseção: filtros e a feição GeoJSON já com o tooltip."""
     dados = gpd.read_parquet(caminho)
     geometrias = shapely.to_geojson(dados.to_crs(4326).geometry.to_numpy())
+    cores = cores_por_periodo([int(ano) for ano in dados["ano_deteccao"].unique()])
     linhas = []
     for item, geometria in zip(dados.itertuples(), geometrias):
         linhas.append({
@@ -46,7 +46,7 @@ def carregar_feicoes(caminho: str, versao_arquivo: int) -> pd.DataFrame:
                     "publicacao": _data(item.data_publicacao),
                     "vetor": VETORES.get(item.vetor_pressao, item.vetor_pressao),
                     "area": formatar(item.area_intersectada_ha, 2, " ha"),
-                    "cor": _rgb_lista(CORES_ZONA[item.zona]),
+                    "cor": rgb(cores[int(item.ano_deteccao)]),
                 },
             },
         })
@@ -72,7 +72,7 @@ def render_mapa(intersecoes: Path, zonas: Path, chave: str) -> None:
     contornos, limites = carregar_zonas(str(zonas), versao(zonas))
 
     anos = sorted(feicoes["ano"].unique().tolist())
-    a, b = st.columns(2)
+    a, b = barra_de_filtros(2)
     # A chave inclui a análise: os anos de uma não valem para outra.
     anos_visiveis = a.multiselect("Anos de detecção", anos, default=anos, key=f"alertas_anos_{chave}")
     zonas_visiveis = b.multiselect(
@@ -81,14 +81,10 @@ def render_mapa(intersecoes: Path, zonas: Path, chave: str) -> None:
     )
     visiveis = feicoes[feicoes["ano"].isin(anos_visiveis) & feicoes["zona"].isin(zonas_visiveis)]
 
+    # O contorno do anel repete o limite da TI; a TI é desenhada por cima.
     camadas = [
-        pdk.Layer(
-            "PathLayer", id=f"limite_{zona}", data=contornos[zona], get_path="path",
-            get_color=COR_LIMITE_TI if zona == INTERIOR else COR_LIMITE_ENTORNO,
-            width_min_pixels=2 if zona == INTERIOR else 1, get_width=2,
-        )
-        # O contorno do anel repete o limite da TI; a TI é desenhada por cima.
-        for zona in (ENTORNO, INTERIOR)
+        camada_limite_entorno(contornos[ENTORNO], id=f"limite_{ENTORNO}"),
+        camada_limite_ti(contornos[INTERIOR], id=f"limite_{INTERIOR}"),
     ]
     camadas.append(pdk.Layer(
         "GeoJsonLayer",
@@ -103,16 +99,16 @@ def render_mapa(intersecoes: Path, zonas: Path, chave: str) -> None:
     st.pydeck_chart(CompactDeck(
         layers=camadas,
         initial_view_state=enquadrar(limites),
-        map_style="light",
-        # Texto, não HTML: os valores vêm da fonte.
-        tooltip={"text": "Alerta {codigo}\n{zona}\nDetecção: {deteccao}\nPublicação: {publicacao}\n"
-                         "Pressão: {vetor}\nÁrea intersectada: {area}"},
+        map_style=ESTILO_BASE,
+        tooltip=dica("Alerta {codigo}\n{zona}\nDetecção: {deteccao}\nPublicação: {publicacao}\n"
+                     "Pressão: {vetor}\nÁrea intersectada: {area}"),
     ), width="stretch", height=600)
+    limites_legenda = ("Limite da TI", "Limite externo do entorno")
     legenda([
-        *[(_rgb_lista(CORES_ZONA[z]), f"Alertas: {NOMES_ZONA[z]}") for z in ZONAS],
-        (COR_LIMITE_TI, "Limite da TI"),
-        (COR_LIMITE_ENTORNO, "Limite externo do entorno"),
-    ])
+        *[(cor, f"Detecção em {ano}") for ano, cor in cores_por_periodo(anos).items()],
+        (tokens.LIMITE_TI, limites_legenda[0]),
+        (tokens.LIMITE_ENTORNO, limites_legenda[1]),
+    ], linhas=limites_legenda)
     st.caption(
         f"{formatar(len(visiveis), 0)} de {formatar(len(feicoes), 0)} interseções visíveis. "
         "Alertas pequenos podem exigir aproximação para serem vistos."

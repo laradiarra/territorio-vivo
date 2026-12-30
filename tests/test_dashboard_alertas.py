@@ -10,7 +10,7 @@ pytest.importorskip("streamlit", reason="Streamlit é opcional; necessário apen
 from territorio_vivo.alertas_desmatamento.contrato import INDICADORES_FILE  # noqa: E402
 from territorio_vivo.alertas_desmatamento.pipeline import run_pipeline  # noqa: E402
 from test_alertas_desmatamento import ALERTAS, ANALISE, gravar_fonte, insumos  # noqa: E402, F401
-from test_dashboard_hidrografia import _run, project  # noqa: E402, F401
+from test_dashboard_hidrografia import _ficha, _notas, _run, project  # noqa: E402, F401
 
 
 def _publicar(project, insumos):
@@ -50,14 +50,15 @@ def test_sem_gold_a_aba_orienta_e_o_restante_funciona(project):  # noqa: F811
 def test_identificacao_indicadores_e_avisos(project, pasta):  # noqa: F811
     app = _run(project)
     metricas = _metricas(app)
-    assert ("Código da TI", "101") in metricas
-    assert ("Período de detecção", "2019–2025") in metricas
-    assert ("Entorno (buffer)", "1,0 km") in metricas
-    assert ("Exportação da fonte", "19/12/2026") in metricas
+    ficha = _ficha(app)
+    assert ("Código da TI", "101") in ficha
+    assert ("Período de detecção", "2019–2025") in ficha
+    assert ("Entorno (buffer)", "1,0 km") in ficha
+    assert ("Exportação da fonte", "19/12/2026") in ficha
     assert ("Alertas distintos", "5") in metricas
     assert ("Interseções com as zonas", "6") in metricas
     assert [v for r, v in metricas if r == "Alertas"] == ["2", "4"]
-    textos = " ".join(i.value for i in app.info)
+    textos = _notas(app)
     assert "não comprova ausência de desmatamento" in textos
     assert "não comprova ilegalidade" in textos
     botoes = [b.proto.label for b in app.get("download_button")]

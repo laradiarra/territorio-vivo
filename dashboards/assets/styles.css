@@ -1,0 +1,38 @@
+/* Somente classes próprias (tv-*). Cores, fontes, raios e tabelas do Streamlit
+   vêm de .streamlit/config.toml, sem depender de seletores internos. */
+
+.stApp { font-variant-numeric: tabular-nums; }
+
+.tv-marca { font-family: var(--tv-font-title); font-size: 20px; font-weight: 700; line-height: 1.2; }
+.tv-marca { margin-bottom: var(--tv-space-4); }
+
+.tv-ficha {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--tv-space-3) var(--tv-space-5); margin: 0 0 var(--tv-space-2);
+  padding: var(--tv-space-3) var(--tv-space-4);
+  background: var(--tv-surface); border: 1px solid var(--tv-border); border-radius: var(--tv-radius);
+}
+.tv-ficha dt { font-size: var(--tv-meta); color: var(--tv-text-secondary); }
+.tv-ficha dd { margin: 0; font-weight: 600; color: var(--tv-text); overflow-wrap: anywhere; }
+
+/* `.stApp` dá precedência sobre o tamanho de parágrafo do Markdown. */
+.stApp .tv-meta { font-size: var(--tv-meta); color: var(--tv-text-secondary); margin: 0; }
+.tv-meta b { font-weight: 600; }
+
+.tv-nota {
+  border-left: 3px solid var(--tv-primary); background: var(--tv-surface);
+  padding: var(--tv-space-3) var(--tv-space-4); font-size: var(--tv-meta); color: var(--tv-text);
+  margin-bottom: var(--tv-space-3);
+}
+.tv-nota strong { font-family: var(--tv-font-title); }
+.tv-nota ul { margin: var(--tv-space-2) 0 0; padding-left: var(--tv-space-4); }
+.stApp .tv-nota li { margin-bottom: var(--tv-space-1); font-size: var(--tv-meta); max-width: 110ch; }
+
+.tv-legenda { display: flex; flex-wrap: wrap; gap: var(--tv-space-1) var(--tv-space-4); font-size: var(--tv-meta); }
+.tv-legenda span { display: inline-flex; align-items: center; gap: var(--tv-space-2); }
+.tv-legenda i { width: 12px; height: 12px; border: 1px solid #6E7470; }
+.tv-legenda i.linha { height: 0; width: 18px; border-width: 3px 0 0; }
+
+.tv-escala { max-width: 420px; font-size: var(--tv-meta); }
+.tv-escala .barra { height: 10px; border: 1px solid #6E7470; }
+.tv-escala .rotulos { display: flex; justify-content: space-between; }

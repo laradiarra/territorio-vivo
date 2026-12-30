@@ -88,7 +88,7 @@ Do entorno, 27,1% está sobre outras TIs, onde há 48 das 113 interseções. Ale
 
 ### Testes e arquitetura
 
-Na verificação local de 29/12/2026 (Windows, Python 3.15), **302 testes passaram e 5 foram pulados** por restrições para criação de links simbólicos. Em uma cópia limpa, sem `data/`, com Python 3.12, foram 299 aprovados e 8 pulados, tanto com as versões mais recentes das dependências quanto com os pisos declarados. Os cinco contratos de importação foram mantidos. A CI está configurada para Linux e Windows.
+Na verificação local de 29/12/2026 (Windows, Python 3.15), **302 testes passaram e 5 foram pulados** por restrições para criação de links simbólicos. Em uma cópia limpa, sem `data/`, com Python 3.12, foram 299 aprovados e 8 pulados, tanto com as versões mais recentes das dependências quanto com os pisos declarados. Os cinco contratos de importação foram mantidos. A CI está configurada para Linux e Windows. Após a adoção do design system, em 30/12/2026, a verificação local passou a 307 testes aprovados e 5 pulados.
 
 A arquitetura da PoC 001:
 
@@ -228,10 +228,10 @@ As saídas ficam em `data/silver/alertas/` e `data/gold/alertas/`, em uma subpas
 ### Abrir a dashboard
 
 ```powershell
-python -m streamlit run dashboards/app_hidrografia.py
+python -m streamlit run dashboards/app.py
 ```
 
-Abra o endereço indicado no terminal, normalmente `http://localhost:8501`. A dashboard oferece:
+Execute na raiz do projeto, para que o tema de `.streamlit/config.toml` seja aplicado. Abra o endereço indicado no terminal, normalmente `http://localhost:8501`. A aparência segue o [design system](docs/design-system.md). A dashboard oferece:
 
 - **Panorama nacional:** drenagem e superfície de água, com mapa da variação histórica.
 - **Terra indígena:** indicadores, mapa, nomes e trechos da TI selecionada, além da sua série anual de água.
@@ -315,6 +315,7 @@ territorio-vivo/
 - [PoC 004: uso e cobertura da terra](docs/poc-004-cobertura-terra.md)
 - [PoC 005: alertas de desmatamento](docs/poc-005-alertas.md)
 - [Dashboard](dashboards/README.md)
+- [Design system](docs/design-system.md)
 - [Segurança e riscos residuais](docs/seguranca.md)
 - [ADR 001: GeoParquet para a camada Silver](docs/decisoes/001-armazenamento-silver.md)
 - [ADR 002: publicação em lote e rastreabilidade](docs/decisoes/002-publicacao-e-rastreabilidade.md)

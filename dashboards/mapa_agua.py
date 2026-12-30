@@ -12,13 +12,18 @@ import pydeck as pdk
 import shapely
 import streamlit as st
 
-from ui_comum import CompactDeck, enquadrar, escala_divergente, formatar, legenda, versao
+from design_system import tokens
+from design_system.components import barra_de_filtros, cabecalho_secao, estado
+from design_system.maps import (
+    ESTILO_BASE, CompactDeck, dica, enquadrar, escala_divergente, legenda, rgb,
+)
+from ui_comum import formatar, versao
 
-REDUCAO = [156, 24, 56]
-NEUTRO = [245, 245, 240]
-AUMENTO = [20, 85, 128]
-SEM_REGISTRO = [190, 190, 190]
-NAO_CALCULAVEL = [120, 110, 140]
+REDUCAO = rgb(tokens.REDUCAO)
+NEUTRO = rgb(tokens.SEM_MUDANCA)
+AUMENTO = rgb(tokens.AUMENTO)
+SEM_REGISTRO = rgb(tokens.SEM_INFORMACAO)
+NAO_CALCULAVEL = rgb(tokens.NAO_CALCULAVEL)
 PERCENTIL_ESCALA = 0.95
 
 MEDIDAS = {
@@ -83,12 +88,13 @@ def _mapa_em_cache(geo_path, geo_versao, ind_path, ind_versao, coluna, unidade):
 
 
 def render_mapa_agua(territorios: Path, indicadores: Path) -> None:
-    st.subheader("Distribuição espacial das mudanças")
+    cabecalho_secao("Distribuição espacial das mudanças")
     if not territorios.is_file():
-        st.info("Camada territorial não encontrada.")
+        estado("indisponivel", "Camada territorial não encontrada.")
         return
 
-    escolha = st.radio("Representar no mapa", list(MEDIDAS), horizontal=True, key="agua_mapa_medida")
+    filtro, _ = barra_de_filtros([1, 1])
+    escolha = filtro.radio("Representar no mapa", list(MEDIDAS), horizontal=True, key="agua_mapa_medida")
     coluna, unidade = MEDIDAS[escolha]
     geojson, limite, bounds = _mapa_em_cache(
         str(territorios), versao(territorios), str(indicadores), versao(indicadores),
@@ -101,20 +107,20 @@ def render_mapa_agua(territorios: Path, indicadores: Path) -> None:
         stroked=True,
         filled=True,
         get_fill_color="properties.cor",
-        get_line_color=[90, 90, 90, 140],
+        get_line_color=rgb(tokens.LIMITE_TI, 140),
         line_width_min_pixels=0.5,
         auto_highlight=True,
     )
     st.pydeck_chart(CompactDeck(
         layers=[camada],
         initial_view_state=enquadrar(bounds, zoom_min=2),
-        map_style="light",
+        map_style=ESTILO_BASE,
         # O Streamlit já procura os campos em `properties` das feições GeoJSON.
-        tooltip={"text": "{nome_ti}\nUF: {ufs}\nVariação: {variacao}\nSituação: {situacao}"},
+        tooltip=dica("{nome_ti}\nUF: {ufs}\nVariação: {variacao}\nSituação: {situacao}"),
     ), width="stretch")
 
     escala_divergente(
-        REDUCAO, NEUTRO, AUMENTO,
+        tokens.REDUCAO, tokens.SEM_MUDANCA, tokens.AUMENTO,
         (f"≤ -{formatar(limite, 1, unidade)}", "0", f"≥ +{formatar(limite, 1, unidade)}"),
     )
     legenda([(SEM_REGISTRO, "Sem registro MapBiomas"), (NAO_CALCULAVEL, "Indicador não calculável")])

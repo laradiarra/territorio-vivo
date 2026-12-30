@@ -22,7 +22,7 @@ from territorio_vivo.cobertura_terra.contrato import (  # noqa: E402
 )
 from territorio_vivo.cobertura_terra.pipeline import run_pipeline  # noqa: E402
 from test_cobertura_terra import ANALISE, _classes, _gravar, insumos  # noqa: E402, F401
-from test_dashboard_hidrografia import APP, _graficos, _run, project  # noqa: E402, F401
+from test_dashboard_hidrografia import APP, _ficha, _graficos, _notas, _run, project  # noqa: E402, F401
 
 
 def _publicar(project, insumos, **parametros):
@@ -75,10 +75,11 @@ def test_sem_gold_a_aba_orienta_e_o_restante_funciona(project):  # noqa: F811
 def test_identificacao_e_indicadores_vem_da_gold(project, pasta):  # noqa: F811
     app = _run(project)
     metricas = _metricas(app)
-    assert ("Código da TI", "101") in metricas
-    assert ("Coleção MapBiomas", "Coleção 11") in metricas
-    assert ("Anos analisados", "2000 × 2025") in metricas
-    assert ("Entorno (buffer)", "1,0 km") in metricas
+    ficha = _ficha(app)
+    assert ("Código da TI", "101") in ficha
+    assert ("Coleção MapBiomas", "Coleção 11") in ficha
+    assert ("Anos analisados", "2000 × 2025") in ficha
+    assert ("Entorno (buffer)", "1,0 km") in ficha
     assert [v for r, v in metricas if r == "Classe alterada"][0] == "55,00%"
     assert not app.warning
 
@@ -92,7 +93,7 @@ def test_identificacao_e_indicadores_vem_da_gold(project, pasta):  # noqa: F811
 
 def test_avisos_de_interpretacao(project, pasta):  # noqa: F811
     app = _run(project)
-    textos = " ".join(i.value for i in app.info) + " ".join(c.value for c in app.caption)
+    textos = _notas(app)
     assert "não representa uma área sem proteção" in textos
     assert "nenhuma outra terra indígena" in textos  # a TI sintética não tem vizinhas
     assert "não comprova conservação" in textos

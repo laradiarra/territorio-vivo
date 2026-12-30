@@ -1,0 +1,45 @@
+# Tema da dashboard. Os valores espelham dashboards/design_system/tokens.py
+# (tests/test_design_system.py confere). Vale ao executar a partir da raiz.
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#3A735C"
+backgroundColor = "#F4F2EA"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#252E2B"
+linkColor = "#1F5E75"
+borderColor = "#D8DED8"
+baseRadius = "6px"
+baseFontSize = 15
+font = "Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+headingFont = "Manrope, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+codeFont = "'IBM Plex Mono', Consolas, 'Liberation Mono', monospace"
+# h1 é a marca; h2, o título da página; h3, a seção; h4, o componente.
+headingFontSizes = ["24px", "30px", "22px", "17px", "15px", "13px"]
+headingFontWeights = [700, 700, 700, 600, 600, 600]
+metricValueFontSize = "32px"
+dataframeHeaderBackgroundColor = "#ECEEE9"
+dataframeBorderColor = "#D8DED8"
+chartCategoricalColors = ["#257DE0", "#F47230", "#00B894", "#F2A600", "#EE7FAC", "#008A17", "#6A4CE2", "#EC4647"]
+greenColor = "#1F6B3A"
+greenTextColor = "#1F6B3A"
+greenBackgroundColor = "#E6F2E9"
+yellowColor = "#7A5200"
+yellowTextColor = "#7A5200"
+yellowBackgroundColor = "#FBF0D5"
+redColor = "#96231A"
+redTextColor = "#96231A"
+redBackgroundColor = "#FAE7E5"
+blueColor = "#1F5E75"
+blueTextColor = "#1F5E75"
+blueBackgroundColor = "#E5F0F4"
+
+[theme.sidebar]
+backgroundColor = "#193D32"
+secondaryBackgroundColor = "#24503F"
+textColor = "#F4F2EA"
+primaryColor = "#A8C5AC"
+borderColor = "#3A735C"

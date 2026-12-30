@@ -1,6 +1,8 @@
 """Dashboard (drenagem e água) sobre produtos sintéticos, sem depender de `data/`."""
 
+import html
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -17,7 +19,7 @@ from territorio_vivo.mapbiomas_agua.pipeline import run_pipeline
 pytest.importorskip("streamlit", reason="Streamlit é opcional; necessário apenas para a dashboard")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
-APP = Path(__file__).resolve().parents[1] / "dashboards" / "app_hidrografia.py"
+APP = Path(__file__).resolve().parents[1] / "dashboards" / "app.py"
 
 
 def _write_geo(path, columns, shapes):
@@ -70,6 +72,19 @@ def _run(project):
     app = AppTest.from_file(str(project / "dashboards" / APP.name), default_timeout=60).run()
     assert not app.exception
     return app
+
+
+def _ficha(app):
+    """Pares (nome, valor) das fichas de identificação."""
+    return [
+        (html.unescape(nome), html.unescape(valor))
+        for bloco in app.markdown
+        for nome, valor in re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", bloco.value)
+    ]
+
+
+def _notas(app):
+    return " ".join(html.unescape(m.value) for m in app.markdown if 'class="tv-nota"' in m.value)
 
 
 def _graficos(app):
